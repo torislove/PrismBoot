@@ -179,6 +179,18 @@ async function runAction(action,btn,extra){
  }
 }
 
+function applyUiTheme(t){
+ document.body.dataset.theme=t||'aurora'
+ try{localStorage.setItem('prism-ui-theme',t||'aurora')}catch{}
+}
+try{applyUiTheme(localStorage.getItem('prism-ui-theme')||'aurora')}catch{}
+document.querySelectorAll('[data-ui-theme]').forEach(btn=>{
+ btn.onclick=()=>{
+  applyUiTheme(btn.dataset.uiTheme)
+  showToast(`Switched preview to ${btn.textContent}! (Press S in boot menu too)`)
+ }
+})
+
 document.querySelectorAll('[data-act]').forEach(btn=>{
  btn.onclick=()=>runAction(btn.dataset.act,btn)
 })

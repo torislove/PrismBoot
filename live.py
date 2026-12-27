@@ -382,6 +382,8 @@ def execute_action(action: str, payload: dict | None = None):
         'once-lin': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-lin'],
         'clock-utc': ['pkexec', '/usr/bin/timedatectl', 'set-local-rtc', '0', '--adjust-system-clock'],
         'theme-default': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'default'],
+        'theme-cupertino': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'cupertino'],
+        'theme-glyph': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'glyph-matrix'],
         'theme-4k': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', '4k'],
         'theme-compact': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'compact'],
         'theme-hc': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'high-contrast'],

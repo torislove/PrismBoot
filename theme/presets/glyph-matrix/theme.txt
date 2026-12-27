@@ -1,0 +1,47 @@
+# PrismBoot — Glyph Matrix (8-bit arcade x Nothing OS dot-matrix)
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#09090c"
+terminal-font: "DejaVu Sans Mono Regular 16"
+terminal-left: "0%"
+terminal-top: "0%"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ label {
+  top = 12%
+  left = 0
+  width = 100%
+  align = "center"
+  text = "SELECT OS  [PRESS START]"
+  color = "#f4f4f5"
+  font = "DejaVu Sans Mono Bold 28"
+}
+
++ boot_menu {
+  left = 20%
+  top = 24%
+  width = 60%
+  height = 56%
+  item_font = "DejaVu Sans Mono Bold 20"
+  item_color = "#d4d4d8"
+  selected_item_color = "#ff2a2a"
+  icon_width = 36
+  icon_height = 36
+  item_height = 54
+  item_padding = 12
+  item_spacing = 10
+  item_icon_space = 14
+  menu_pixmap_style = "menu_*.png"
+}
+
++ label {
+  top = 88%
+  left = 0
+  width = 100%
+  align = "center"
+  text = "GLYPH MATRIX 8-BIT  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in"
+  color = "#a1a1aa"
+  font = "DejaVu Sans Mono Regular 14"
+}

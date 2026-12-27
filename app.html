@@ -46,6 +46,54 @@ body:after{
 @keyframes spinSlow{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}}
 
+/* Cupertino (macOS-inspired frosted twilight glass) */
+body[data-theme="cupertino"]{
+  background:#18243c;
+  --glass:rgba(255,255,255,.16);
+  --glass-hi:rgba(255,255,255,.24);
+  --border:rgba(255,255,255,.38);
+}
+body[data-theme="cupertino"]:before{
+  background:
+    radial-gradient(ellipse 38% 42% at 22% 24%,rgba(148,197,255,.42),transparent),
+    radial-gradient(ellipse 36% 40% at 80% 72%,rgba(244,164,198,.34),transparent),
+    linear-gradient(135deg,#253659,#3c4270 50%,#543d5e);
+}
+/* Glyph Matrix (8-bit retro video-game x Nothing OS dot-matrix) */
+body[data-theme="glyph-matrix"]{
+  background:#08080a;
+  font-family:ui-monospace,SFMono-Regular,"DejaVu Sans Mono",Menlo,monospace;
+  --glass:#121216;
+  --glass-hi:#1a1a20;
+  --border:#52525b;
+}
+body[data-theme="glyph-matrix"]:before{
+  background-image:radial-gradient(#2c2c34 1.5px,transparent 1.5px);
+  background-size:18px 18px;
+  animation:none;
+}
+body[data-theme="glyph-matrix"]:after{display:none}
+body[data-theme="glyph-matrix"] .tri-ribbon{
+  background:repeating-linear-gradient(90deg,#ff2a2a 0 12px,#18181b 12px 16px);
+  box-shadow:0 0 16px rgba(255,42,42,.6);
+}
+body[data-theme="glyph-matrix"] .card,
+body[data-theme="glyph-matrix"] .hero,
+body[data-theme="glyph-matrix"] header.top{
+  border-radius:4px!important;
+  border:2px solid #52525b!important;
+  box-shadow:6px 6px 0 #1f1f26!important;
+  backdrop-filter:none!important;
+}
+body[data-theme="glyph-matrix"] .card.featured{
+  border-color:#ff2a2a!important;
+  box-shadow:6px 6px 0 #5b1014!important;
+}
+body[data-theme="glyph-matrix"] button.primary{
+  background:#ff2a2a!important;color:#fff!important;border-color:#ff8080!important;border-radius:4px!important;
+  box-shadow:3px 3px 0 #6b1111!important;
+}
+
 .wrap{max-width:1060px;margin:0 auto;padding:24px 20px 42px}
 header.top{
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -307,13 +355,16 @@ footer.app-foot a{color:#9be7ff;text-decoration:none;font-weight:600}
           </div>
           <span class="badge b-safe">SILENT HELPERS</span>
         </div>
-        <h4>3. Look, Clock &amp; Wi-Fi/BT Fixes</h4>
-        <p>Fix UTC clock drift (stops random OAuth/app logouts!), silently reconnect Wi-Fi &amp; trusted Bluetooth after login, or style your fallback GRUB menu.</p>
+        <h4>3. Themes, Clock &amp; Wi-Fi/BT Fixes</h4>
+        <p>Switch live between <b>Aurora Glass</b>, <b>Cupertino</b> (macOS frosted), and <b>Glyph Matrix</b> (8-bit Nothing OS), fix UTC clock drift, or reconnect Wi-Fi/BT.</p>
         <div class="btns">
-          <button class="primary" data-act="clock-utc">Fix Clock (UTC)</button>
+          <button class="primary" data-ui-theme="aurora">Aurora Glass</button>
+          <button data-ui-theme="cupertino">Cupertino</button>
+          <button data-ui-theme="glyph-matrix">Glyph Matrix 8-Bit</button>
+          <button data-act="clock-utc">Fix Clock (UTC)</button>
           <button data-act="reconnect-run">Reconnect Wi-Fi/BT</button>
-          <button data-act="reconnect-enable">Auto After Login</button>
-          <button data-act="theme-default">GRUB Glass</button>
+          <button data-act="theme-cupertino">GRUB Cupertino</button>
+          <button data-act="theme-glyph">GRUB Glyph 8-Bit</button>
         </div>
       </article>
 

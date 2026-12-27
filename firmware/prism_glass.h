@@ -141,13 +141,128 @@ static inline void prism_draw_pill(
  * Produces jewel-like thick translucent glass with frosted backdrop refraction,
  * crisp outer/inner specular rims, and seamless quadratic halo/drop shadow.
  */
-static inline void prism_draw_liquid_card(
+static inline void prism_draw_liquid_card_themed(
     uint8_t *fb, const uint8_t *bg_cache, uint32_t fw, uint32_t fh,
     int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius,
     uint8_t accent_r, uint8_t accent_g, uint8_t accent_b,
     int selected, int high_contrast, int unavailable,
-    int32_t sheen_phase /* <0 disables baked sheen so runtime overlay sweeps at 60 FPS! */
+    int32_t sheen_phase,
+    int theme_id /* 0=Aurora Glass, 1=Cupertino, 2=Glyph Matrix */
 ) {
+    if (theme_id == 2 && !high_contrast) {
+        /* Glyph Matrix (8-bit retro video-game x Nothing OS): chunky stepped corners, block shadow & Signal Red LED frame */
+        int32_t sh = selected ? 10 : 6;
+        for (int32_t py = sh; py < h + sh; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = sh; px < w + sh; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                int32_t lx = px - sh, ly = py - sh;
+                if ((lx < 8 && ly < 8) || (lx >= w - 8 && ly < 8) || (lx < 8 && ly >= h - 8) || (lx >= w - 8 && ly >= h - 8)) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                dst[0] = selected ? 26 : 4; dst[1] = selected ? 14 : 4; dst[2] = selected ? 92 : 4; dst[3] = 255;
+            }
+        }
+        for (int32_t py = 0; py < h; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = 0; px < w; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                /* Pixel-stepped 8-bit chamfered corners */
+                if ((px < 8 && py < 8) || (px >= w - 8 && py < 8) || (px < 8 && py >= h - 8) || (px >= w - 8 && py >= h - 8)) continue;
+                int bw = selected ? 4 : 3;
+                int is_outer = (px < bw || px >= w - bw || py < bw || py >= h - bw ||
+                                (px < 12 && py < 12) || (px >= w - 12 && py < 12) ||
+                                (px < 12 && py >= h - 12) || (px >= w - 12 && py >= h - 12));
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                if (is_outer) {
+                    if (selected) { dst[0] = 42; dst[1] = 42; dst[2] = 255; dst[3] = 255; } /* Signal Red #FF2A2A */
+                    else { dst[0] = 98; dst[1] = 94; dst[2] = 94; dst[3] = 255; }
+                } else {
+                    uint8_t base = selected ? 28 : 18;
+                    if (((px / 4) % 3 == 0) && ((py / 4) % 3 == 0)) base += 6; /* pixel matrix texture */
+                    if ((py % 4) == 3) base -= 3; /* retro scanline */
+                    dst[0] = (uint8_t)(base + 3); dst[1] = base; dst[2] = base; dst[3] = 255;
+                }
+            }
+        }
+        if (selected && !unavailable) {
+            /* Chunky 8-bit glowing Signal-Red indicator square top-left (3x3 pixel block) */
+            for (int32_t py = 18; py < 30; py++) {
+                int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+                for (int32_t px = 18; px < 30; px++) {
+                    int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                    uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                    dst[0] = 42; dst[1] = 42; dst[2] = 255; dst[3] = 255;
+                }
+            }
+        }
+        return;
+    }
+
+    if (theme_id == 1 && !high_contrast) {
+        /* Cupertino (macOS-inspired): airy bright milky frosted glass with hairline pearl rim */
+        int32_t pad_x = 28, pad_t = 22, pad_b = 34;
+        int32_t sh_off_y = selected ? 14 : 8;
+        for (int32_t py = -pad_t; py < h + pad_b; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = -pad_x; px < w + pad_x; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                int32_t ix = (px < radius) ? radius : ((px >= w - radius) ? (w - radius - 1) : px);
+                int32_t iy = (py < radius) ? radius : ((py >= h - radius) ? (h - radius - 1) : py);
+                int32_t ex = px - ix, ey = py - iy;
+                if (ex * ex + ey * ey <= radius * radius) continue;
+                int32_t sy = py - sh_off_y;
+                int32_t siy = (sy < radius) ? radius : ((sy >= h - radius) ? (h - radius - 1) : sy);
+                int32_t sdist2 = ex * ex + (sy - siy) * (sy - siy);
+                int32_t s_outer = radius + 22;
+                if (sdist2 < s_outer * s_outer) {
+                    int32_t norm = (s_outer * s_outer - sdist2) * 255 / (s_outer * s_outer);
+                    uint8_t sa = (uint8_t)((norm * norm * (selected ? 88 : 54)) / (255 * 255));
+                    if (sa > 0) prism_blend_pixel(fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4, 24, 16, 12, sa);
+                }
+            }
+        }
+        for (int32_t py = 0; py < h; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = 0; px < w; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                uint8_t mask = prism_rounded_mask(px, py, w, h, radius);
+                if (mask == 0) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                int32_t sx0 = gx - 14; if (sx0 < 0) sx0 = 0;
+                int32_t sx1 = gx + 14; if (sx1 >= (int32_t)fw) sx1 = (int32_t)fw - 1;
+                int32_t sy0 = gy - 14; if (sy0 < 0) sy0 = 0;
+                int32_t sy1 = gy + 14; if (sy1 >= (int32_t)fh) sy1 = (int32_t)fh - 1;
+                const uint8_t *p0 = bg_cache + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                const uint8_t *p1 = bg_cache + ((uint32_t)sy0 * fw + (uint32_t)sx0) * 4;
+                const uint8_t *p2 = bg_cache + ((uint32_t)sy0 * fw + (uint32_t)sx1) * 4;
+                const uint8_t *p3 = bg_cache + ((uint32_t)sy1 * fw + (uint32_t)sx0) * 4;
+                const uint8_t *p4 = bg_cache + ((uint32_t)sy1 * fw + (uint32_t)sx1) * 4;
+                uint32_t rb = (p0[0]*2 + p1[0] + p2[0] + p3[0] + p4[0]) / 6u;
+                uint32_t rg = (p0[1]*2 + p1[1] + p2[1] + p3[1] + p4[1]) / 6u;
+                uint32_t rr = (p0[2]*2 + p1[2] + p2[2] + p3[2] + p4[2]) / 6u;
+                uint32_t frost = selected ? 92u : 52u;
+                uint32_t mr = (rr * (255u - frost) + 245u * frost) / 255u;
+                uint32_t mg = (rg * (255u - frost) + 248u * frost) / 255u;
+                uint32_t mb = (rb * (255u - frost) + 255u * frost) / 255u;
+                int32_t dx = 0, dy = 0;
+                if (px < radius) dx = radius - px;
+                else if (px >= w - radius) dx = px - (w - radius - 1);
+                if (py < radius) dy = radius - py;
+                else if (py >= h - radius) dy = py - (h - radius - 1);
+                int bw = selected ? 2 : 1;
+                int border = (px < bw || px >= w - bw || py < bw || py >= h - bw ||
+                              (dx > 0 && dy > 0 && dx * dx + dy * dy >= (radius - bw) * (radius - bw)));
+                if (border) {
+                    mr = selected ? 255 : 220; mg = selected ? 255 : 226; mb = 255;
+                }
+                prism_blend_pixel(dst, (uint8_t)mb, (uint8_t)mg, (uint8_t)mr, mask);
+            }
+        }
+        return;
+    }
+
+    /* Default: Aurora Glass (theme 0) or High Contrast */
+    int32_t pad_chk = high_contrast ? 1 : 0; (void)pad_chk;
     if (!high_contrast) {
         int32_t halo_r = 28;
         int32_t shad_r = 22;
@@ -308,6 +423,18 @@ static inline void prism_draw_liquid_card(
     }
 }
 
+static inline void prism_draw_liquid_card(
+    uint8_t *fb, const uint8_t *bg_cache, uint32_t fw, uint32_t fh,
+    int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius,
+    uint8_t accent_r, uint8_t accent_g, uint8_t accent_b,
+    int selected, int high_contrast, int unavailable,
+    int32_t sheen_phase
+) {
+    prism_draw_liquid_card_themed(fb, bg_cache, fw, fh, x, y, w, h, radius,
+                                  accent_r, accent_g, accent_b, selected,
+                                  high_contrast, unavailable, sheen_phase, 0);
+}
+
 /* Lightweight additive specular sheen streak overlay (runs in microseconds at 60 Hz!). */
 static inline void prism_apply_fast_sheen(
     uint8_t *fb, uint32_t fw, uint32_t fh,
@@ -334,6 +461,110 @@ static inline void prism_apply_fast_sheen(
             dst[0] = (uint8_t)(b > 255 ? 255 : b);
             dst[1] = (uint8_t)(g > 255 ? 255 : g);
             dst[2] = (uint8_t)(r > 255 ? 255 : r);
+        }
+    }
+}
+
+/* Render Cupertino (macOS-inspired frosted twilight) or Glyph Matrix (Nothing OS dot-matrix) backdrops. */
+static inline void prism_render_cupertino_backdrop(uint8_t *out, uint32_t fw, uint32_t fh) {
+    for (uint32_t y = 0; y < fh; y++) {
+        uint32_t ty = (y * 1000u) / (fh > 1 ? fh - 1 : 1);
+        for (uint32_t x = 0; x < fw; x++) {
+            uint32_t tx = (x * 1000u) / (fw > 1 ? fw - 1 : 1);
+            /* Serene silver-slate -> twilight periwinkle -> soft rose-champagne gradient */
+            int32_t r = 24 + (int32_t)(tx * 42 / 1000) + (int32_t)(ty * 48 / 1000);
+            int32_t g = 34 + (int32_t)(tx * 38 / 1000) + (int32_t)((1000 - ty) * 28 / 1000);
+            int32_t b = 64 + (int32_t)((1000 - tx) * 44 / 1000) + (int32_t)(ty * 24 / 1000);
+            /* Soft studio orb top-left (cool pearl) & bottom-right (warm blush) */
+            int32_t dx1 = (int32_t)x - (int32_t)(fw / 4), dy1 = (int32_t)y - (int32_t)(fh / 4);
+            int32_t d1 = (dx1 * dx1 + dy1 * dy1) / (int32_t)((fw * fw) / 14 + 1);
+            if (d1 < 64) { int32_t w = 64 - d1; r += w; g += w + 8; b += w + 18; }
+            int32_t dx2 = (int32_t)x - (int32_t)(fw * 3 / 4), dy2 = (int32_t)y - (int32_t)(fh * 3 / 4);
+            int32_t d2 = (dx2 * dx2 + dy2 * dy2) / (int32_t)((fw * fw) / 12 + 1);
+            if (d2 < 52) { int32_t w = 52 - d2; r += w + 16; g += w / 2; b += w + 4; }
+            if (r > 255) r = 255;
+            if (g > 255) g = 255;
+            if (b > 255) b = 255;
+            uint8_t *dst = out + (y * fw + x) * 4;
+            dst[0] = (uint8_t)b; dst[1] = (uint8_t)g; dst[2] = (uint8_t)r; dst[3] = 255;
+        }
+    }
+}
+
+static inline void prism_render_glyph_backdrop(uint8_t *out, uint32_t fw, uint32_t fh) {
+    /* 8-bit retro-arcade x Nothing OS dot-matrix obsidian (#08080A) backdrop */
+    for (uint32_t y = 0; y < fh; y++) {
+        uint32_t by = y / 4; /* 4x4 crisp pixel blocks! */
+        for (uint32_t x = 0; x < fw; x++) {
+            uint32_t bx = x / 4;
+            uint8_t *dst = out + (y * fw + x) * 4;
+            uint8_t r = 10, g = 10, b = 13;
+            /* Alternating faint CRT scanline feel */
+            if ((y & 3) == 3) { r = 6; g = 6; b = 8; }
+            /* Chunky 8-bit dot-matrix grid */
+            if ((bx % 6) == 0 && (by % 6) == 0) { r = 42; g = 42; b = 48; }
+            /* Retro pixel '+' crosshairs at major intersections */
+            int mx = (int)(bx % 24), my = (int)(by % 24);
+            if ((mx == 0 && (my == 1 || my == 23)) || (my == 0 && (mx == 1 || mx == 23))) {
+                r = 68; g = 68; b = 76;
+            }
+            /* Subtle pseudo-random 8-bit stars in upper half */
+            uint32_t h = (bx * 73856093u) ^ (by * 19349663u);
+            if (y < fh * 2 / 3 && (h % 997u) == 0) {
+                if ((h & 7u) == 0) { r = 255; g = 52; b = 52; } /* rare Signal Red pixel star */
+                else { r = 165; g = 165; b = 178; }
+            }
+            dst[0] = b; dst[1] = g; dst[2] = r; dst[3] = 255;
+        }
+    }
+    /* Crisp pixelated concentric retro radar rings behind hero */
+    int32_t cx = (int32_t)(fw / 2) / 4, cy = (int32_t)(fh / 2) / 4;
+    int32_t rr1 = (int32_t)(fh * 30 / 100) / 4;
+    int32_t rr2 = (int32_t)(fh * 40 / 100) / 4;
+    for (int32_t by = 0; by < (int32_t)(fh / 4); by++) {
+        for (int32_t bx = 0; bx < (int32_t)(fw / 4); bx++) {
+            int32_t dx = bx - cx, dy = by - cy;
+            int32_t d2 = dx * dx + dy * dy;
+            int on1 = (d2 >= (rr1 - 1) * (rr1 - 1) && d2 <= rr1 * rr1 && ((bx + by) & 1) == 0);
+            int on2 = (d2 >= (rr2 - 1) * (rr2 - 1) && d2 <= rr2 * rr2 && ((bx ^ by) & 3) == 0);
+            if (!on1 && !on2) continue;
+            uint8_t r = on1 ? 190 : 72, g = on1 ? 36 : 72, b = on1 ? 36 : 82;
+            for (int sy = 0; sy < 4 && (uint32_t)(by * 4 + sy) < fh; sy++) {
+                for (int sx = 0; sx < 4 && (uint32_t)(bx * 4 + sx) < fw; sx++) {
+                    uint8_t *dst = out + ((uint32_t)(by * 4 + sy) * fw + (uint32_t)(bx * 4 + sx)) * 4;
+                    dst[0] = b; dst[1] = g; dst[2] = r; dst[3] = 255;
+                }
+            }
+        }
+    }
+}
+
+/* Draw chunky 8-bit LED-segmented Signal-Red scanner bar for Glyph Matrix theme. */
+static inline void prism_draw_glyph_bar(uint8_t *fb, uint32_t fw, uint32_t fh, int32_t y0, int32_t h, int32_t phase) {
+    if (fw == 0 || fh == 0 || h <= 0) return;
+    int32_t cell = 14;
+    int32_t cells = (int32_t)fw / cell;
+    if (cells < 1) cells = 1;
+    int32_t head = (phase * cells) / 1000;
+    for (int32_t c = 0; c < cells; c++) {
+        int32_t dist = c - head;
+        if (dist < 0) dist = -dist;
+        if (dist > cells / 2) dist = cells - dist;
+        uint8_t r = 34, g = 34, b = 38;
+        if (dist == 0) { r = 255; g = 54; b = 54; }
+        else if (dist == 1) { r = 220; g = 38; b = 38; }
+        else if (dist == 2) { r = 145; g = 28; b = 30; }
+        else if (dist == 3) { r = 82; g = 22; b = 24; }
+        int32_t x0 = c * cell + 2;
+        int32_t x1 = c * cell + cell - 2;
+        if (x1 > (int32_t)fw) x1 = (int32_t)fw;
+        for (int32_t dy = 0; dy < h; dy++) {
+            int32_t gy = y0 + dy;
+            if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = x0; px < x1; px++) {
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)px) * 4;
+                dst[0] = b; dst[1] = g; dst[2] = r; dst[3] = 255;
+            }
         }
     }
 }

@@ -25,6 +25,8 @@ PRESET_PATHS = {
     "compact": REPO / "theme/presets/compact/theme.txt",
     "4k": REPO / "theme/presets/4k/theme.txt",
     "high-contrast": REPO / "theme/presets/high-contrast/theme.txt",
+    "cupertino": REPO / "theme/presets/cupertino/theme.txt",
+    "glyph-matrix": REPO / "theme/presets/glyph-matrix/theme.txt",
 }
 SAFE_GRUBENV_FS = {"ext2", "ext3", "ext4", "vfat", "msdos"}
 
@@ -249,6 +251,9 @@ def cmd_install_theme(root: Path, preset: str, dry_run: bool, show_diff: bool, i
         (p["theme_dir"] / "theme.txt").write_text(new_theme_txt, encoding="utf-8")
         for img in (REPO / "theme").glob("*.png"):
             shutil.copy2(img, p["theme_dir"] / img.name)
+        preset_bg = src_theme.parent / "background.png"
+        if preset_bg.is_file():
+            shutil.copy2(preset_bg, p["theme_dir"] / "background.png")
         for icon in (REPO / "theme/icons").glob("*.png"):
             shutil.copy2(icon, p["theme_dir"] / "icons" / icon.name)
         for font in (REPO / "theme/fonts").glob("*.pf2"):

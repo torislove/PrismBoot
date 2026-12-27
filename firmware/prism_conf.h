@@ -5,6 +5,9 @@
 #include "prism_state.h"
 
 #define PRISM_MAX_CUSTOM_ENTRIES 12
+#define PRISM_THEME_AURORA   0
+#define PRISM_THEME_CUPERTINO 1
+#define PRISM_THEME_GLYPH    2
 
 typedef struct {
     char label[49];
@@ -22,6 +25,7 @@ typedef struct {
     uint8_t text_mode;
     uint8_t show_hidden;
     uint8_t auto_detect;
+    uint8_t theme;
     uint8_t entry_count;
     PrismCustomEntry entries[PRISM_MAX_CUSTOM_ENTRIES];
 } PrismConf;
@@ -158,6 +162,10 @@ static inline void prism_conf_parse(const char *text, uint32_t text_len, PrismCo
                 cfg->show_hidden = (uint8_t)prism_parse_bool(val);
             } else if (prism_ci_eq(key, "auto_detect")) {
                 cfg->auto_detect = (uint8_t)prism_parse_bool(val);
+            } else if (prism_ci_eq(key, "theme")) {
+                if (prism_ci_eq(val, "cupertino") || prism_ci_eq(val, "macos")) cfg->theme = PRISM_THEME_CUPERTINO;
+                else if (prism_ci_eq(val, "glyph-matrix") || prism_ci_eq(val, "glyph") || prism_ci_eq(val, "nothing")) cfg->theme = PRISM_THEME_GLYPH;
+                else cfg->theme = PRISM_THEME_AURORA;
             }
         }
     }

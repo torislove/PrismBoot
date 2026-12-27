@@ -283,16 +283,23 @@ static void draw_card_contents(
     const PrismAssetHeader *hdr, const uint8_t *pak_base, uint8_t *icon_scratch,
     const PrismAAFont *f_card, const PrismAAFont *f_ui,
     const BootEntry *e, int32_t cx, int32_t cy, int32_t cw, int32_t ch,
-    int is_sel, int is_default, int high_contrast
+    int is_sel, int is_default, int high_contrast, int theme_id
 ) {
-    prism_draw_liquid_card(buf, bg_cache, fw, fh, cx, cy, cw, ch, 28,
-                           e->accent_r, e->accent_g, e->accent_b,
-                           is_sel, high_contrast, !e->available, -1);
+    prism_draw_liquid_card_themed(buf, bg_cache, fw, fh, cx, cy, cw, ch,
+                                  (theme_id == PRISM_THEME_GLYPH) ? 20 : 28,
+                                  e->accent_r, e->accent_g, e->accent_b,
+                                  is_sel, high_contrast, !e->available, -1, theme_id);
 
-    if (is_default && e->available) {
-        prism_draw_pill(buf, fw, fh, cx + cw - 40, cy + 16, 24, 24,
-                        56, 210, 255, is_sel ? 225 : 130, 220, 252, 255, 235);
-        prism_aa_draw(buf, fw, fh, f_ui, cx + cw - 34, cy + 17, "*", 8, 22, 42, 255);
+    if (is_default && e->available && theme_id != PRISM_THEME_GLYPH) {
+        if (theme_id == PRISM_THEME_CUPERTINO) {
+            prism_draw_pill(buf, fw, fh, cx + cw - 38, cy + 16, 22, 22,
+                            255, 255, 255, is_sel ? 235 : 140, 255, 255, 255, 240);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + cw - 32, cy + 16, "*", 24, 34, 58, 255);
+        } else {
+            prism_draw_pill(buf, fw, fh, cx + cw - 40, cy + 16, 24, 24,
+                            56, 210, 255, is_sel ? 225 : 130, 220, 252, 255, 235);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + cw - 34, cy + 17, "*", 8, 22, 42, 255);
+        }
     }
 
     const PrismAssetEntry *ae = find_asset(hdr, e->icon);
@@ -314,8 +321,11 @@ static void draw_card_contents(
     }
 
     const PrismAAFont *lf = (prism_aa_width(f_card, e->label) > cw - 24) ? f_ui : f_card;
+    uint8_t tr = 255, tg = 255, tb = 255;
+    if (!e->available) { tr = 175; tg = 185; tb = 200; }
+    else if (theme_id == PRISM_THEME_GLYPH) { tr = is_sel ? 255 : 228; tg = is_sel ? 255 : 228; tb = is_sel ? 255 : 232; }
     prism_aa_draw(buf, fw, fh, lf, cx + (cw - prism_aa_width(lf, e->label)) / 2, cy + ch - 108,
-                  e->label, e->available ? 255 : 175, e->available ? 255 : 185, e->available ? 255 : 200, 255);
+                  e->label, tr, tg, tb, 255);
 
     if (!e->available) {
         const char *na = "Unavailable";
@@ -325,11 +335,24 @@ static void draw_card_contents(
     } else if (is_sel) {
         const char *cta = (e->kind == ENTRY_EFI_LOADER) ? "Press Enter" : "Run Action";
         int32_t pw = prism_aa_width(f_ui, cta) + 40;
-        prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 210, 246, 255, 250, 255, 255, 255, 255);
-        prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 8, 28, 56, 255);
+        if (theme_id == PRISM_THEME_GLYPH) {
+            /* Signature Signal Red pill (#FF2A2A) */
+            prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 255, 42, 42, 250, 255, 110, 110, 255);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 255, 255, 255, 255);
+        } else if (theme_id == PRISM_THEME_CUPERTINO) {
+            /* Sleek frosted pearl pill with crisp dark-slate text */
+            prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 248, 250, 255, 252, 255, 255, 255, 255);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 22, 30, 52, 255);
+        } else {
+            prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 210, 246, 255, 250, 255, 255, 255, 255);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 8, 28, 56, 255);
+        }
     } else {
         const char *sub = (e->kind == ENTRY_EFI_LOADER) ? "Verified EFI" : "System tool";
-        prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, sub)) / 2, cy + ch - 46, sub, 182, 206, 236, 210);
+        uint8_t sr = (theme_id == PRISM_THEME_GLYPH) ? 148 : ((theme_id == PRISM_THEME_CUPERTINO) ? 235 : 182);
+        uint8_t sg = (theme_id == PRISM_THEME_GLYPH) ? 148 : ((theme_id == PRISM_THEME_CUPERTINO) ? 240 : 206);
+        uint8_t sb = (theme_id == PRISM_THEME_GLYPH) ? 156 : ((theme_id == PRISM_THEME_CUPERTINO) ? 250 : 236);
+        prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, sub)) / 2, cy + ch - 46, sub, sr, sg, sb, 218);
     }
 }
 
@@ -367,7 +390,7 @@ static void bake_scene(
     uint32_t selected, uint32_t default_idx,
     int high_contrast, int reduced_motion, int show_help, int show_about,
     int16_t countdown, uint32_t target_hz, const char *status_banner,
-    const SceneLayout *L
+    int theme_id, const SceneLayout *L
 ) {
     int any_modal = show_help || show_about;
     if (high_contrast) {
@@ -453,7 +476,7 @@ static void bake_scene(
             int32_t cx = L->start_x + (int32_t)i * (L->card_w + L->gap);
             draw_card_contents(static_buf, bg_cache, fw, fh, hdr, pak_base, icon_scratch,
                                f_card, f_ui, &entries[idx], cx, L->base_y + 8, L->card_w, L->card_h,
-                               0, idx == default_idx, high_contrast);
+                               0, idx == default_idx, high_contrast, theme_id);
         }
         /* Page pill merged cleanly into bottom status bar above dock */
     }
@@ -466,8 +489,11 @@ static void bake_scene(
         if (countdown > 0) { append_str(sp, sizeof(sp), "Start in "); append_u32(sp, sizeof(sp), (uint32_t)countdown); append_str(sp, sizeof(sp), "s"); }
         else append_str(sp, sizeof(sp), "Wait mode");
         append_str(sp, sizeof(sp), "  |  ");
+        append_str(sp, sizeof(sp), (theme_id == PRISM_THEME_CUPERTINO) ? "Cupertino  |  "
+                                 : (theme_id == PRISM_THEME_GLYPH) ? "Glyph Matrix  |  "
+                                 : "Aurora Glass  |  ");
         if (reduced_motion) append_str(sp, sizeof(sp), "Static");
-        else { append_u32(sp, sizeof(sp), target_hz); append_str(sp, sizeof(sp), " Hz Glass"); }
+        else { append_u32(sp, sizeof(sp), target_hz); append_str(sp, sizeof(sp), " Hz"); }
         if (count > CARDS_PER_PAGE) {
             uint32_t pages = (count + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE;
             append_str(sp, sizeof(sp), "  |  Page ");
@@ -485,7 +511,7 @@ static void bake_scene(
         prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, spy + 4, sp, 214, 240, 255, 255);
     }
 
-    const char *dock[] = {"Arrows", "Enter", "Tab Page", "H Help", "A About", "C Contrast", "M Motion", "T Text", "F UEFI", "R Reboot", "P Off", "Esc Exit"};
+    const char *dock[] = {"Arrows", "Enter", "S Style", "H Help", "A About", "C Contrast", "M Motion", "T Text", "F UEFI", "R Reboot", "P Off", "Esc Exit"};
     int32_t dock_n = 12, dgap = 8, total_dw = 0;
     for (int i = 0; i < dock_n; i++) total_dw += prism_aa_width(f_ui, dock[i]) + 20;
     total_dw += (dock_n - 1) * dgap;
@@ -494,15 +520,26 @@ static void bake_scene(
         int32_t pw = prism_aa_width(f_ui, dock[i]) + 20;
         if (dx + pw > (int32_t)fw - 12) break;
         prism_draw_pill(static_buf, fw, fh, dx, dy, pw, 30,
-                        high_contrast ? 18 : 14, high_contrast ? 18 : 28, high_contrast ? 18 : 58, 175,
-                        high_contrast ? 255 : 135, high_contrast ? 255 : 198, high_contrast ? 0 : 255, 138);
-        prism_aa_draw(static_buf, fw, fh, f_ui, dx + 10, dy + 5, dock[i], 226, 240, 255, 255);
+                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 20 : ((theme_id == PRISM_THEME_CUPERTINO) ? 235 : 14)),
+                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 20 : ((theme_id == PRISM_THEME_CUPERTINO) ? 240 : 28)),
+                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 24 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 58)),
+                        (theme_id == PRISM_THEME_CUPERTINO && !high_contrast) ? 62 : 178,
+                        high_contrast ? 255 : ((theme_id == PRISM_THEME_GLYPH) ? 92 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 135)),
+                        high_contrast ? 255 : ((theme_id == PRISM_THEME_GLYPH) ? 92 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 198)),
+                        high_contrast ? 0 : ((theme_id == PRISM_THEME_GLYPH) ? 98 : 255),
+                        (theme_id == PRISM_THEME_CUPERTINO && !high_contrast) ? 140 : 155);
+        prism_aa_draw(static_buf, fw, fh, f_ui, dx + 10, dy + 5, dock[i], 238, 244, 255, 255);
         dx += pw + dgap;
     }
     draw_tricolor_credit(static_buf, fw, fh, f_ui);
     if (!high_contrast) {
-        prism_draw_tricolor_bar(static_buf, fw, fh, 0, 5, 0);
-        prism_draw_tricolor_bar(static_buf, fw, fh, (int32_t)fh - 5, 5, 500);
+        if (theme_id == PRISM_THEME_GLYPH) {
+            prism_draw_glyph_bar(static_buf, fw, fh, 0, 4, 0);
+            prism_draw_glyph_bar(static_buf, fw, fh, (int32_t)fh - 4, 4, 500);
+        } else {
+            prism_draw_tricolor_bar(static_buf, fw, fh, 0, 5, 0);
+            prism_draw_tricolor_bar(static_buf, fw, fh, (int32_t)fh - 5, 5, 500);
+        }
     }
 
     /* Copy static backdrop into fb, then bake selected card onto fb + cache! */
@@ -510,7 +547,7 @@ static void bake_scene(
     if (!any_modal && L->visible > 0) {
         draw_card_contents(fb, bg_cache, fw, fh, hdr, pak_base, icon_scratch,
                            f_card, f_ui, &entries[selected], L->sel_x, L->sel_y, L->card_w, L->card_h,
-                           1, selected == default_idx, high_contrast);
+                           1, selected == default_idx, high_contrast, theme_id);
     }
 }
 
@@ -638,6 +675,8 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
     PrismAAFont f_title, f_card, f_ui;
     ZeroMem(&f_title, sizeof(f_title)); ZeroMem(&f_card, sizeof(f_card)); ZeroMem(&f_ui, sizeof(f_ui));
     int graphics = 0, high_contrast = conf.high_contrast, reduced_motion = conf.reduced_motion;
+    int theme_id = conf.theme;
+    uint8_t *aurora_raw = NULL;
     int show_help = 0, show_about = 0;
     int16_t countdown = conf.timeout;
     const PrismAssetHeader *hdr = (const PrismAssetHeader *)_binary_art_pak_start;
@@ -672,7 +711,10 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 uint32_t out_len = 0;
                 const uint8_t *bg_pak = _binary_art_pak_start + sizeof(PrismAssetHeader) + hdr->entry_count * sizeof(PrismAssetEntry);
                 if (prz1_decompress(bg_pak, hdr->back_len, bg_raw, bg_raw_cap, &out_len)) {
-                    prism_render_backdrop_rgb(bg_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
+                    aurora_raw = bg_raw; bg_raw = NULL;
+                    if (theme_id == PRISM_THEME_CUPERTINO) prism_render_cupertino_backdrop(bg_cache, fw, fh);
+                    else if (theme_id == PRISM_THEME_GLYPH) prism_render_glyph_backdrop(bg_cache, fw, fh);
+                    else prism_render_backdrop_rgb(aurora_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
                     graphics = 1;
                 }
             }
@@ -703,7 +745,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 bake_scene(bg_cache, static_buf, fb, fw, fh, hdr, _binary_art_pak_start, icon_scratch,
                            &f_title, &f_card, &f_ui, entries, entry_count, selected, default_idx,
                            high_contrast, reduced_motion, show_help, show_about,
-                           countdown, target_hz, status_banner, &L);
+                           countdown, target_hz, status_banner, theme_id, &L);
                 /* Save baked frame (without sheen) for instant zero-math 60 Hz animation! */
                 CopyMem(sel_sprite, fb, (UINTN)fw * fh * 4);
                 uint64_t b0 = read_tsc();
@@ -779,11 +821,18 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
             /* Ultra-fast pre-baked dirty-rect specular sheen sweep + animated India tricolor bars! */
             if (graphics && !reduced_motion && !high_contrast && !full_bake) {
                 sheen_phase = (sheen_phase + (target_hz == 60 ? 9 : (target_hz == 30 ? 18 : 27))) % 1000;
-                prism_draw_tricolor_bar(fb, fw, fh, 0, 5, sheen_phase);
-                prism_draw_tricolor_bar(fb, fw, fh, (int32_t)fh - 5, 5, (sheen_phase + 500) % 1000);
-                g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 5, fw * 4);
-                g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 5), 0, (UINTN)(fh - 5), fw, 5, fw * 4);
-                if (!show_help && !show_about && L.visible > 0) {
+                if (theme_id == PRISM_THEME_GLYPH) {
+                    prism_draw_glyph_bar(fb, fw, fh, 0, 4, sheen_phase);
+                    prism_draw_glyph_bar(fb, fw, fh, (int32_t)fh - 4, 4, (sheen_phase + 500) % 1000);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 4, fw * 4);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 4), 0, (UINTN)(fh - 4), fw, 4, fw * 4);
+                } else {
+                    prism_draw_tricolor_bar(fb, fw, fh, 0, 5, sheen_phase);
+                    prism_draw_tricolor_bar(fb, fw, fh, (int32_t)fh - 5, 5, (sheen_phase + 500) % 1000);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 5, fw * 4);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 5), 0, (UINTN)(fh - 5), fw, 5, fw * 4);
+                }
+                if (!show_help && !show_about && L.visible > 0 && theme_id != PRISM_THEME_GLYPH) {
                     for (int32_t row = L.sel_y; row < L.sel_y + L.card_h; row++) {
                         if (row < 0 || row >= (int32_t)fh) continue;
                         UINTN off = ((UINTN)row * fw + (UINTN)L.sel_x) * 4;
@@ -819,6 +868,14 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
         } else if (key.ScanCode == SCAN_PAGE_UP) {
             uint32_t pages = (entry_count + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE;
             selected = (((selected / CARDS_PER_PAGE) + pages - 1) % pages) * CARDS_PER_PAGE; full_bake = 1;
+        } else if (key.UnicodeChar == 's' || key.UnicodeChar == 'S') {
+            theme_id = (theme_id + 1) % 3;
+            if (graphics && bg_cache) {
+                if (theme_id == PRISM_THEME_CUPERTINO) prism_render_cupertino_backdrop(bg_cache, fw, fh);
+                else if (theme_id == PRISM_THEME_GLYPH) prism_render_glyph_backdrop(bg_cache, fw, fh);
+                else if (aurora_raw) prism_render_backdrop_rgb(aurora_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
+            }
+            full_bake = 1;
         } else if (key.UnicodeChar == 'c' || key.UnicodeChar == 'C') {
             high_contrast = !high_contrast; full_bake = 1;
         } else if (key.UnicodeChar == 'm' || key.UnicodeChar == 'M') {

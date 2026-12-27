@@ -1,0 +1,48 @@
+# PrismBoot — Cupertino (macOS-inspired frosted twilight glass)
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#1e2942"
+terminal-font: "DejaVu Sans Mono Regular 16"
+terminal-left: "0%"
+terminal-top: "0%"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ label {
+  top = 12%
+  left = 0
+  width = 100%
+  align = "center"
+  text = "Where would you like to start?"
+  color = "#f8fafc"
+  font = "Lato Bold 30"
+}
+
++ boot_menu {
+  left = 20%
+  top = 24%
+  width = 60%
+  height = 56%
+  item_font = "Lato Bold 22"
+  item_color = "#e2e8f0"
+  selected_item_color = "#0f172a"
+  icon_width = 40
+  icon_height = 40
+  item_height = 56
+  item_padding = 14
+  item_spacing = 10
+  item_icon_space = 16
+  selected_item_pixmap_style = "select_*.png"
+  menu_pixmap_style = "menu_*.png"
+}
+
++ label {
+  top = 88%
+  left = 0
+  width = 100%
+  align = "center"
+  text = "Cupertino  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in"
+  color = "#e2e8f0"
+  font = "Lato Regular 16"
+}
