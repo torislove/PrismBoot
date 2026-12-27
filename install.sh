@@ -23,7 +23,11 @@ ENABLE_SERVICE=1
 ENABLE_RECONNECT=0
 DEV_MODE=0
 TMP_DL=""
-cleanup() { [[ -n "$TMP_DL" && -d "$TMP_DL" ]] && rm -rf "$TMP_DL"; }
+cleanup() {
+  if [[ -n "$TMP_DL" && -d "$TMP_DL" ]]; then
+    rm -rf "$TMP_DL"
+  fi
+}
 trap cleanup EXIT
 
 for arg in "$@"; do
@@ -78,7 +82,7 @@ else
   mkdir -p "$APP_DIR"
   for item in \
     README.md LICENSE LICENSE-MIT DISCLAIMER.md CONTRIBUTING.md SECURITY.md \
-    index.html app.html app.js live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py prism_capsule.py direct.py \
+    index.html app.html app.js live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py prism_capsule.py direct.py prismboot_window.py \
     install.sh install-windows.ps1 PrismBoot-App.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
     help.grub maintenance.grub power.grub trial.grub \
     assets docs firmware theme tests systemd; do
@@ -86,7 +90,7 @@ else
   done
   rm -f "$APP_DIR/firmware/target/art.bin" "$APP_DIR/firmware/target/art.o" "$APP_DIR/firmware/target/prism.so" "$APP_DIR/firmware/target/main.o"
   find "$APP_DIR" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
-  chmod +x "$APP_DIR/prismboot-launcher.sh" "$APP_DIR/apply.sh" "$APP_DIR/controls.sh" \
+  chmod +x "$APP_DIR/prismboot-launcher.sh" "$APP_DIR/prismboot_window.py" "$APP_DIR/apply.sh" "$APP_DIR/controls.sh" \
            "$APP_DIR/direct.sh" "$APP_DIR/restore-standard-grub.sh" "$APP_DIR/prism_grub.py" \
            "$APP_DIR/prism_service.py" "$APP_DIR/prism_reconnect.py" "$APP_DIR/uninstall.sh" 2>/dev/null || true
 fi
@@ -102,10 +106,13 @@ cat > "$DATA_HOME/applications/prismboot.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=PrismBoot
-Comment=3D Liquid-Glass Multi-Boot Manager (MIT / Apache-2.0)
+Comment=3D Liquid-Glass Multi-Boot Manager (Zero Browser Lock, MIT / Apache-2.0)
 Icon=$APP_DIR/assets/prism.svg
 Exec=$BIN_HOME/prismboot
 Terminal=false
+StartupWMClass=com.prismboot.app
+StartupNotify=true
+NoDisplay=false
 Categories=System;Utility;
 EOF
 chmod 755 "$DATA_HOME/applications/prismboot.desktop"

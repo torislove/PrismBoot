@@ -66,6 +66,9 @@ async function loadStatus(){
 
   const strip=$('stats-strip');strip.replaceChildren()
   const addPill=(label,cls='')=>strip.append(el('span','stat-pill'+(cls?' '+cls:''),label))
+  if(s.browser_isolation)addPill(`Browsers: ${s.browser_isolation}`,'good')
+  if(s.reconnect_service)addPill(`Auto-Reconnect: ${s.reconnect_service}`,s.reconnect_service==='Enabled'?'good':'')
+  if(s.version)addPill(`Version: v${s.version}`)
   addPill(`Prism.efi: ${s.efi_status}`,/Verified/.test(s.efi_status)?'good':'warn')
   addPill(`GRUB Theme: ${s.theme}`,/active/.test(s.theme)?'good':'warn')
   addPill(`Secure Boot: ${s.secure_boot}`,s.secure_boot==='Disabled'?'good':'warn')
@@ -86,10 +89,10 @@ async function initToken(){
 }
 
 const CONFIRM_TEXT={
- 'efi-enable':'Install the latest v0.3 adaptive 60 Hz PrismBoot 3D Glass screen, put it FIRST in UEFI, and hide the duplicate Linux GRUB menu?\n(Hold Shift/Esc after selecting Linux for recovery GRUB. Windows & Linux stay safe.)',
+ 'efi-enable':'Install the latest adaptive 60 Hz PrismBoot 3D Glass screen, put it FIRST in UEFI, and hide the duplicate Linux GRUB menu?\n(Hold Shift/Esc after selecting Linux for recovery GRUB. Windows & Linux stay safe.)',
  'clock-utc':'Set your Linux hardware clock to UTC (recommended for Windows + Linux dual boot so time stops drifting)?',
- 'efi-trial':'Install the latest 920 KB PrismBoot 3D Glass screen and try it ONCE on your next restart?',
- 'efi-update':'Update the Prism.efi file on disk to the latest 920 KB 3D Liquid-Glass build?',
+ 'efi-trial':'Install the latest verified PrismBoot 3D Glass screen and try it ONCE on your next restart?',
+ 'efi-update':'Update the Prism.efi file on disk to the latest verified 3D Liquid-Glass build?',
  'once-win':'Restart into Windows ONE time on your next reboot?',
  'once-lin':'Restart into Linux ONE time on your next reboot?',
  'theme-default':'Install the Standard Glass GRUB theme with gfxterm graphics & visible wait menu?',

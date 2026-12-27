@@ -22,10 +22,32 @@ from pathlib import Path
 
 import health
 import prism_capsule
+from prism_core import load_manifest
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8786
 CSRF_TOKEN = secrets.token_hex(16)
+_VERSION = str(load_manifest(ROOT).get('version', '0.5.0'))
+
+
+def _detect_ui_isolation() -> str:
+    win = ROOT / 'prismboot_window.py'
+    if win.is_file():
+        try:
+            p = subprocess.run(
+                [sys.executable, '-B', str(win), '--check'],
+                timeout=4,
+                capture_output=True,
+                text=True,
+            )
+            if p.returncode == 0:
+                return 'Protected (Native Window)'
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return 'Protected (Isolated Profile)'
+
+
+UI_ISOLATION = _detect_ui_isolation()
 
 
 def read(*cmd: str) -> str:
@@ -92,8 +114,12 @@ def status():
     network = read('nmcli', '-t', '-f', 'TYPE,STATE', 'device')
     bt = read('bluetoothctl', 'show')
     update_svc = read('systemctl', 'is-enabled', 'prismboot-update.service')
+    reconnect_svc = read('systemctl', '--user', 'is-enabled', 'prismboot-reconnect.service')
     cap_data, cap_src = prism_capsule.load_capsule()
     return dict(
+        version=_VERSION,
+        browser_isolation=UI_ISOLATION,
+        reconnect_service='Enabled' if reconnect_svc == 'enabled' else 'Manual',
         distro=_detect_distro(),
         entries=items,
         clock=time.strftime('%H:%M:%S %Z'),

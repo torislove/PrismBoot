@@ -34,13 +34,16 @@ jobs:
         run: |
           python3 -B tests/check.py
           python3 -B tests/core_check.py
+          python3 -B tests/capsule_check.py
           python3 -B tests/direct_check.py
           python3 -B tests/health_check.py
           python3 -B tests/lifecycle.py
           python3 -B tests/live_check.py
           python3 -B tests/grub_check.py
           python3 -B tests/service_check.py
+          python3 -B tests/window_check.py
           node --check live.js
+          node --check app.js
 
       - name: Compile and run C firmware core tests (ASan/UBSan)
         run: |

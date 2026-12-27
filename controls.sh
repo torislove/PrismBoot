@@ -9,7 +9,7 @@ ensure_live() {
       curl -fsS --max-time 1 http://127.0.0.1:8786/status >/dev/null 2>&1 && break
     done
   fi
-  xdg-open http://127.0.0.1:8786/
+  exec "$PWD/prismboot-launcher.sh"
 }
 
 action=$(zenity --list --width=680 --height=560 --title='PrismBoot Controls' \

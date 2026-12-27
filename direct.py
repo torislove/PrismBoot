@@ -1,4 +1,4 @@
-"""Real, verified UEFI bootloader installer & switcher for PrismBoot v0.3.
+"""Real, verified UEFI bootloader installer & switcher for PrismBoot.
 
 Actions:
 - trial     : Install latest Prism.efi, ensure UEFI entry, set BootNext (one-time test)
@@ -178,7 +178,7 @@ def main(action: str) -> None:
         _install_image(LEGACY_EFI)
 
     if action == 'update':
-        print('Verified! Updated Prism.efi to the latest v0.3 build.')
+        print('Verified! Updated Prism.efi to the latest build.')
         return
 
     if not key:

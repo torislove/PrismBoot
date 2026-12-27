@@ -21,7 +21,7 @@ rm -f "$BIN_HOME/prismboot" \
       "$DESKTOP_DIR/PrismBoot.desktop"
 rm -rf "$DATA_HOME/prismboot"
 
-echo "PrismBoot desktop app and dashboard service removed."
+echo "PrismBoot desktop app, isolated UI data, and background services removed."
 echo "If you installed GRUB themes/hooks or direct UEFI startup earlier, run:"
 echo "  sudo bash restore-standard-grub.sh"
 echo "  sudo python3 prism_grub.py restore-all"

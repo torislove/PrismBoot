@@ -62,7 +62,7 @@ def reconnect_bluetooth(max_devices: int = 2, dry_run: bool = False) -> str:
         if mac in connected:
             continue
         info = _run("bluetoothctl", "info", mac).stdout
-        if "Trusted: yes" not in info:
+        if "Trusted: yes" not in info or "Blocked: yes" in info:
             continue
         if dry_run:
             attempted.append(f"{name} (dry-run)")
