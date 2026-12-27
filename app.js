@@ -78,8 +78,8 @@ async function loadStatus(){
   if(s.reconnect_service)addPill(`Auto-Reconnect: ${s.reconnect_service}`,s.reconnect_service==='Enabled'?'good':'')
   if(s.version)addPill(`Version: v${s.version}`)
   if(s.boot_theme){
-    const lbl=s.boot_theme==='cupertino'?'Cupertino Pro':(s.boot_theme==='glyph-matrix'?'Glyph 8-Bit':'Aurora Glass')
-    addPill(`Boot Theme: ${lbl}`,'good')
+    const names={aurora:'Aurora Glass',cupertino:'Cupertino Pro','glyph-matrix':'Glyph 8-Bit','chomp-arcade':'Chomp Arcade','nebula-warp':'Nebula 3D Warp'}
+    addPill(`Boot Theme: ${names[s.boot_theme]||s.boot_theme}`,'good')
     if(!window._themePickedByUser)highlightThemeCard(s.boot_theme)
   }
   addPill(`Prism.efi: ${s.efi_status}`,/Verified/.test(s.efi_status)?'good':'warn')
@@ -209,8 +209,8 @@ document.querySelectorAll('[data-pick-theme]').forEach(card=>{
 })
 if($('btn-apply-theme')){
  $('btn-apply-theme').onclick=function(){
-  const act=selectedTheme==='cupertino'?'set-theme-cupertino':(selectedTheme==='glyph-matrix'?'set-theme-glyph':'set-theme-aurora')
-  runAction(act,this)
+  const acts={aurora:'set-theme-aurora',cupertino:'set-theme-cupertino','glyph-matrix':'set-theme-glyph','chomp-arcade':'set-theme-chomp','nebula-warp':'set-theme-nebula'}
+  runAction(acts[selectedTheme]||'set-theme-aurora',this)
  }
 }
 

@@ -27,7 +27,7 @@ jobs:
           mkdir -p _site
           cp site/index.html site/robots.txt site/sitemap.xml llms.txt _site/
           cp assets/prism.svg _site/
-          cp docs/boot-preview.png docs/boot-about.png docs/app-home.png docs/theme-aurora.png docs/theme-cupertino.png docs/theme-glyph.png _site/
+          cp docs/boot-preview.png docs/boot-about.png docs/app-home.png docs/theme-aurora.png docs/theme-cupertino.png docs/theme-glyph.png docs/theme-chomp.png docs/theme-nebula.png _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -123,6 +123,8 @@ THEME_MAP = {
     'set-theme-aurora': ('aurora', 'Aurora Glass'),
     'set-theme-cupertino': ('cupertino', 'Cupertino Pro'),
     'set-theme-glyph': ('glyph-matrix', 'Glyph Matrix 8-Bit'),
+    'set-theme-chomp': ('chomp-arcade', 'Chomp Arcade'),
+    'set-theme-nebula': ('nebula-warp', 'Nebula 3D Warp'),
 }
 
 

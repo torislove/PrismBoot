@@ -170,6 +170,10 @@ def _read_boot_theme() -> str:
                         return 'cupertino'
                     if v in ('glyph-matrix', 'glyph', 'nothing'):
                         return 'glyph-matrix'
+                    if v in ('chomp-arcade', 'chomp', 'pacman'):
+                        return 'chomp-arcade'
+                    if v in ('nebula-warp', 'nebula', 'space'):
+                        return 'nebula-warp'
                     return 'aurora'
         except OSError:
             pass
@@ -404,6 +408,8 @@ def execute_action(action: str, payload: dict | None = None):
         'set-theme-aurora': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-aurora'],
         'set-theme-cupertino': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-cupertino'],
         'set-theme-glyph': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-glyph'],
+        'set-theme-chomp': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-chomp'],
+        'set-theme-nebula': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-nebula'],
         'once-win': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-win'],
         'once-lin': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-lin'],
         'clock-utc': ['pkexec', '/usr/bin/timedatectl', 'set-local-rtc', '0', '--adjust-system-clock'],
@@ -453,7 +459,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send((ROOT / 'app.js').read_bytes(), 'text/javascript')
         if self.path == '/assets/prism.svg':
             return self._send((ROOT / 'assets/prism.svg').read_bytes(), 'image/svg+xml')
-        if self.path in ('/docs/theme-aurora.png', '/docs/theme-cupertino.png', '/docs/theme-glyph.png'):
+        if self.path in ('/docs/theme-aurora.png', '/docs/theme-cupertino.png', '/docs/theme-glyph.png', '/docs/theme-chomp.png', '/docs/theme-nebula.png'):
             tf = ROOT / self.path.lstrip('/')
             if tf.is_file():
                 return self._send(tf.read_bytes(), 'image/png')

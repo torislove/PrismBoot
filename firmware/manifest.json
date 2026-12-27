@@ -1,8 +1,8 @@
 {
   "name": "PrismBoot",
-  "version": "0.9.1",
+  "version": "1.0.0",
   "target": "x86_64-uefi",
-  "sha256": "a164875848a0ff5408422868c4f9a683a75d00760f21ab5c53c9df35faf6563f",
+  "sha256": "70279af41be3e1955e7e2ea08ce5f518ccb7c117e2a0d890bb9c4508d6bcce5b",
   "legacy_sha256": [
     "1d6241cc68e061b7262ab50dfbba93f649ff5e670a81e76162a02cc110a34ef5",
     "5ad0f23bfbaa89a42e3e7b3dca9d511db365817524849a299f8c90ff0bdfffe4",
@@ -23,9 +23,10 @@
     "341e8dfc350486fe15427913c9504eb19f4184d375553d22d471778fa216e5b6",
     "91da7ff497d9abd324877a6f8b280dd369e462101f13b74b9120e70665136525",
     "634ef0e55155a48074dabfe4213aee85e2bbc21ed7b135f5e5f21e1a856d82ca",
-    "ebf1abd1cc9847dd01162c03325b72f4e50a65de248501777ab759b2bfbaba4f"
+    "ebf1abd1cc9847dd01162c03325b72f4e50a65de248501777ab759b2bfbaba4f",
+    "a164875848a0ff5408422868c4f9a683a75d00760f21ab5c53c9df35faf6563f"
   ],
   "max_size_bytes": 2097152,
   "current_build_note": "Rebuild with firmware/build.sh (requires gnu-efi) to replace legacy 49 MB image with <2 MB compressed multi-OS build.",
-  "size_bytes": 1724010
+  "size_bytes": 1735470
 }

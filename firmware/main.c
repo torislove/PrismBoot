@@ -265,7 +265,13 @@ static void play_launch_transition(
         for (uint32_t i = 0; i < fw * fh; i++) {
             fb[i * 4 + 0] = bb; fb[i * 4 + 1] = bg; fb[i * 4 + 2] = br; fb[i * 4 + 3] = 255;
         }
-        if (theme_id == PRISM_THEME_GLYPH) {
+        if (theme_id == PRISM_THEME_CHOMP) {
+            prism_draw_chomp_track(fb, fw, fh, (int32_t)fh - 90, ease);
+            prism_draw_chomp_track(fb, fw, fh, 26, (ease + 500) % 1000);
+        } else if (theme_id == PRISM_THEME_NEBULA) {
+            prism_draw_3d_warp_strip(fb, fw, fh, 0, 26, ease * 2 % 1000, 72, 232, 255);
+            prism_draw_3d_warp_strip(fb, fw, fh, (int32_t)fh - 26, 26, (ease * 2 + 400) % 1000, 255, 86, 210);
+        } else if (theme_id == PRISM_THEME_GLYPH) {
             prism_draw_glyph_bar(fb, fw, fh, 0, 4, (ease * 800) / 1000);
             prism_draw_glyph_bar(fb, fw, fh, (int32_t)fh - 4, 4, (1000 - (ease * 800) / 1000) % 1000);
         } else {
@@ -442,6 +448,14 @@ static void draw_card_contents(
             /* Signature Signal Red pill (#FF2A2A) */
             prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 255, 42, 42, 250, 255, 110, 110, 255);
             prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 255, 255, 255, 255);
+        } else if (theme_id == PRISM_THEME_CHOMP) {
+            /* Retro Golden Arcade pill (#FFD400) */
+            prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 255, 212, 0, 255, 255, 240, 128, 255);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 16, 12, 4, 255);
+        } else if (theme_id == PRISM_THEME_NEBULA) {
+            /* Electric Cyan HUD pill */
+            prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 48, 224, 255, 250, 180, 248, 255, 255);
+            prism_aa_draw(buf, fw, fh, f_ui, cx + (cw - prism_aa_width(f_ui, cta)) / 2, cy + ch - 48, cta, 4, 18, 36, 255);
         } else if (theme_id == PRISM_THEME_CUPERTINO) {
             /* Sleek frosted pearl pill with crisp dark-slate text */
             prism_draw_pill(buf, fw, fh, cx + (cw - pw) / 2, cy + ch - 54, pw, 34, 248, 250, 255, 252, 255, 255, 255, 255);
@@ -504,17 +518,19 @@ static void bake_scene(
         CopyMem(static_buf, (VOID *)bg_cache, (UINTN)fw * fh * 4);
     }
 
-    /* Ultra-clean, calm top header: logo + brand + headline only (zero clutter!) */
+    /* Ultra-clean, calm top header: logo + brand + headline only (extra headroom for Chomp track!) */
+    int32_t hy_off = (theme_id == PRISM_THEME_CHOMP) ? 16 : 0;
     int32_t bw = prism_aa_width(f_ui, "P R I S M B O O T");
     int32_t bx = ((int32_t)fw - (bw + 42)) / 2;
-    prism_draw_logo(static_buf, fw, fh, bx + 14, 38, 16);
-    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 29, "P R I S M B O O T", 226, 240, 255, 250);
+    prism_draw_logo(static_buf, fw, fh, bx + 14, 38 + hy_off, 16);
+    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 29 + hy_off, "P R I S M B O O T", 226, 240, 255, 250);
 
     const char *headline = show_about ? "About PrismBoot & Kadiyala Manoj"
                           : show_help ? "All PrismBoot Features & Controls"
                           : (status_banner && status_banner[0]) ? status_banner
+                          : (theme_id == PRISM_THEME_CHOMP) ? "READY PLAYER ONE  |  Choose OS"
                           : "Where would you like to start?";
-    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 72, headline, 255, 255, 255, 255);
+    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 72 + hy_off, headline, 255, 255, 255, 255);
 
     if (show_about) {
         int32_t mw = (int32_t)(fw * 80 / 100); if (mw > 1020) mw = 1020;
@@ -592,8 +608,10 @@ static void bake_scene(
         if (countdown > 0) { append_str(sp, sizeof(sp), "Start in "); append_u32(sp, sizeof(sp), (uint32_t)countdown); append_str(sp, sizeof(sp), "s"); }
         else append_str(sp, sizeof(sp), "Wait mode");
         append_str(sp, sizeof(sp), "  |  ");
-        append_str(sp, sizeof(sp), (theme_id == PRISM_THEME_CUPERTINO) ? "Cupertino  |  "
-                                 : (theme_id == PRISM_THEME_GLYPH) ? "Glyph Matrix  |  "
+        append_str(sp, sizeof(sp), (theme_id == PRISM_THEME_CUPERTINO) ? "Cupertino Pro  |  "
+                                 : (theme_id == PRISM_THEME_GLYPH) ? "Glyph 8-Bit  |  "
+                                 : (theme_id == PRISM_THEME_CHOMP) ? "Chomp Arcade  |  "
+                                 : (theme_id == PRISM_THEME_NEBULA) ? "Nebula 3D Warp  |  "
                                  : "Aurora Glass  |  ");
         if (reduced_motion) append_str(sp, sizeof(sp), "Static");
         else { append_u32(sp, sizeof(sp), target_hz); append_str(sp, sizeof(sp), " Hz"); }
@@ -635,7 +653,12 @@ static void bake_scene(
     }
     draw_tricolor_credit(static_buf, fw, fh, f_ui);
     if (!high_contrast) {
-        if (theme_id == PRISM_THEME_GLYPH) {
+        if (theme_id == PRISM_THEME_CHOMP) {
+            prism_draw_chomp_track(static_buf, fw, fh, 18, 120);
+        } else if (theme_id == PRISM_THEME_NEBULA) {
+            prism_draw_3d_warp_strip(static_buf, fw, fh, 0, 14, 0, 72, 232, 255);
+            prism_draw_3d_warp_strip(static_buf, fw, fh, (int32_t)fh - 14, 14, 400, 255, 86, 210);
+        } else if (theme_id == PRISM_THEME_GLYPH) {
             prism_draw_glyph_bar(static_buf, fw, fh, 0, 4, 0);
             prism_draw_glyph_bar(static_buf, fw, fh, (int32_t)fh - 4, 4, 500);
         } else {
@@ -825,6 +848,8 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                     aurora_raw = bg_raw; bg_raw = NULL;
                     if (theme_id == PRISM_THEME_CUPERTINO) prism_render_cupertino_backdrop(bg_cache, fw, fh);
                     else if (theme_id == PRISM_THEME_GLYPH) prism_render_glyph_backdrop(bg_cache, fw, fh);
+                    else if (theme_id == PRISM_THEME_CHOMP) prism_render_chomp_backdrop(bg_cache, fw, fh);
+                    else if (theme_id == PRISM_THEME_NEBULA) prism_render_nebula_backdrop(bg_cache, fw, fh);
                     else prism_render_backdrop_rgb(aurora_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
                     graphics = 1;
                 }
@@ -871,7 +896,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 }
             } else {
                 st->ConOut->ClearScreen(st->ConOut);
-                Print(L"PRISMBOOT v0.9  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
+                Print(L"PRISMBOOT v1.0  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
                 if (status_banner) Print(L"%a\r\n", status_banner);
                 Print(L"\r\n");
                 for (uint32_t i = 0; i < entry_count; i++) {
@@ -934,10 +959,22 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
             /* Ultra-fast pre-baked dirty-rect specular sheen sweep + animated India tricolor bars! */
             if (graphics && !reduced_motion && !high_contrast && !full_bake) {
                 sheen_phase = (sheen_phase + (target_hz == 60 ? 9 : (target_hz == 30 ? 18 : 27))) % 1000;
-                if (theme_id == PRISM_THEME_GLYPH) {
+                if (theme_id == PRISM_THEME_CHOMP) {
+                    /* LIVE 60 FPS CHOMP MUNCHING PELLETS + 2 CHASING GHOSTS! */
+                    prism_draw_chomp_track(fb, fw, fh, 18, sheen_phase);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 1, 0, 1, fw, 34, fw * 4);
+                } else if (theme_id == PRISM_THEME_NEBULA) {
+                    /* LIVE 60 FPS 3D WARP STAR STREAKS! */
+                    prism_draw_3d_warp_strip(fb, fw, fh, 0, 14, sheen_phase, 72, 232, 255);
+                    prism_draw_3d_warp_strip(fb, fw, fh, (int32_t)fh - 14, 14, (sheen_phase + 400) % 1000, 255, 86, 210);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 14, fw * 4);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 14), 0, (UINTN)(fh - 14), fw, 14, fw * 4);
+                } else if (theme_id == PRISM_THEME_GLYPH) {
+                    /* LIVE 60 FPS 8-BIT SIGNAL RED LED SCANNER + 3D WARP DOTS! */
                     prism_draw_glyph_bar(fb, fw, fh, 0, 4, sheen_phase);
                     prism_draw_glyph_bar(fb, fw, fh, (int32_t)fh - 4, 4, (sheen_phase + 500) % 1000);
-                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 4, fw * 4);
+                    prism_draw_3d_warp_strip(fb, fw, fh, 4, 10, sheen_phase, 255, 58, 58);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 14, fw * 4);
                     g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 4), 0, (UINTN)(fh - 4), fw, 4, fw * 4);
                 } else {
                     prism_draw_tricolor_bar(fb, fw, fh, 0, 5, sheen_phase);
@@ -945,7 +982,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                     g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 5, fw * 4);
                     g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 5), 0, (UINTN)(fh - 5), fw, 5, fw * 4);
                 }
-                if (!show_help && !show_about && L.visible > 0 && theme_id != PRISM_THEME_GLYPH) {
+                if (!show_help && !show_about && L.visible > 0 && theme_id != PRISM_THEME_GLYPH && theme_id != PRISM_THEME_CHOMP) {
                     for (int32_t row = L.sel_y; row < L.sel_y + L.card_h; row++) {
                         if (row < 0 || row >= (int32_t)fh) continue;
                         UINTN off = ((UINTN)row * fw + (UINTN)L.sel_x) * 4;
@@ -982,16 +1019,20 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
             uint32_t pages = (entry_count + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE;
             selected = (((selected / CARDS_PER_PAGE) + pages - 1) % pages) * CARDS_PER_PAGE; full_bake = 1;
         } else if (key.UnicodeChar == 's' || key.UnicodeChar == 'S') {
-            theme_id = (theme_id + 1) % 3;
+            theme_id = (theme_id + 1) % PRISM_THEME_COUNT;
             if (graphics && bg_cache) {
                 if (theme_id == PRISM_THEME_CUPERTINO) prism_render_cupertino_backdrop(bg_cache, fw, fh);
                 else if (theme_id == PRISM_THEME_GLYPH) prism_render_glyph_backdrop(bg_cache, fw, fh);
+                else if (theme_id == PRISM_THEME_CHOMP) prism_render_chomp_backdrop(bg_cache, fw, fh);
+                else if (theme_id == PRISM_THEME_NEBULA) prism_render_nebula_backdrop(bg_cache, fw, fh);
                 else if (aurora_raw) prism_render_backdrop_rgb(aurora_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
             }
             /* Persist theme choice safely to fixed-width theme.cfg so it survives reboot! */
             if (self_root) {
                 const uint8_t *tstr = (theme_id == PRISM_THEME_CUPERTINO) ? (const uint8_t *)"theme = cupertino   \n"
                                     : (theme_id == PRISM_THEME_GLYPH)     ? (const uint8_t *)"theme = glyph-matrix\n"
+                                    : (theme_id == PRISM_THEME_CHOMP)     ? (const uint8_t *)"theme = chomp-arcade\n"
+                                    : (theme_id == PRISM_THEME_NEBULA)    ? (const uint8_t *)"theme = nebula-warp \n"
                                     :                                       (const uint8_t *)"theme = aurora      \n";
                 write_file_on_fs(self_root, L"\\EFI\\PrismBoot\\theme.cfg", tstr, 21);
                 write_file_on_fs(self_root, L"\\EFI\\PrismBootTest\\theme.cfg", tstr, 21);

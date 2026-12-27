@@ -141,14 +141,279 @@ static inline void prism_draw_pill(
  * Produces jewel-like thick translucent glass with frosted backdrop refraction,
  * crisp outer/inner specular rims, and seamless quadratic halo/drop shadow.
  */
+/*
+ * Ultra-lightweight Chomp Arcade (Pac-Man-inspired retro maze) & Nebula 3D Warp sprites.
+ * Zero heap allocation, pure integer math — runs smoothly at 60 FPS inside UEFI!
+ */
+static inline void prism_draw_chomp_sprite(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t cx, int32_t cy, int32_t rad, int mouth_open, int dir_right
+) {
+    /* Yellow #FFD400 munching hero with animated triangular wedge mouth + crisp eye */
+    for (int32_t dy = -rad; dy <= rad; dy++) {
+        int32_t gy = cy + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (int32_t dx = -rad; dx <= rad; dx++) {
+            int32_t gx = cx + dx; if (gx < 0 || gx >= (int32_t)fw) continue;
+            if (dx * dx + dy * dy > rad * rad) continue;
+            int32_t mx = dir_right ? dx : -dx;
+            int32_t ady = dy < 0 ? -dy : dy;
+            /* Animated mouth wedge (0 = closed, 1 = medium, 2 = wide open) */
+            if (mouth_open > 0 && mx > 0 && ady * 10 < mx * (mouth_open == 2 ? 9 : 4)) continue;
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+            /* Crisp eye dot */
+            int32_t ex = dir_right ? rad / 5 : -rad / 5;
+            if ((dx - ex) * (dx - ex) + (dy + rad / 2) * (dy + rad / 2) <= (rad / 6 + 1) * (rad / 6 + 1)) {
+                dst[0] = 16; dst[1] = 12; dst[2] = 12; dst[3] = 255;
+            } else {
+                dst[0] = 0; dst[1] = 216; dst[2] = 255; dst[3] = 255;
+            }
+        }
+    }
+}
+
+static inline void prism_draw_ghost_sprite(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t cx, int32_t cy, int32_t rad,
+    uint8_t gr, uint8_t gg, uint8_t gb, int phase
+) {
+    for (int32_t dy = -rad; dy <= rad; dy++) {
+        int32_t gy = cy + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (int32_t dx = -rad; dx <= rad; dx++) {
+            int32_t gx = cx + dx; if (gx < 0 || gx >= (int32_t)fw) continue;
+            if (dy < 0 && dx * dx + dy * dy > rad * rad) continue;
+            /* Animated wavy bottom skirt */
+            if (dy > rad * 6 / 10) {
+                int wave = (((dx + rad + phase) / 4) & 1);
+                if (wave == 0 && dy > rad * 75 / 100) continue;
+            }
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+            dst[0] = gb; dst[1] = gg; dst[2] = gr; dst[3] = 255;
+        }
+    }
+    /* Expressive white eyes + blue pupils looking forward */
+    int32_t e_off = rad * 38 / 100, er = rad / 4 + 1;
+    for (int side = -1; side <= 1; side += 2) {
+        int32_t ecx = cx + side * e_off, ecy = cy - rad / 6;
+        for (int32_t dy = -er; dy <= er; dy++) {
+            int32_t gy = ecy + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t dx = -er; dx <= er; dx++) {
+                int32_t gx = ecx + dx; if (gx < 0 || gx >= (int32_t)fw) continue;
+                if (dx * dx + dy * dy > er * er) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                int pupil = ((dx - 1) * (dx - 1) + dy * dy <= (er / 2) * (er / 2));
+                if (pupil) { dst[0] = 220; dst[1] = 60; dst[2] = 20; dst[3] = 255; }
+                else { dst[0] = 255; dst[1] = 255; dst[2] = 255; dst[3] = 255; }
+            }
+        }
+    }
+}
+
+/* Draw the live animated Chomp Arcade track (pellets + munching hero + 2 ghosts!) */
+static inline void prism_draw_chomp_track(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t y_center, int32_t phase /* 0..1000 */
+) {
+    int32_t band_h = 34;
+    int32_t y0 = y_center - band_h / 2;
+    /* Clear strip cleanly with cobalt arcade walls */
+    for (int32_t dy = 0; dy < band_h; dy++) {
+        int32_t gy = y0 + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+        int is_wall = (dy == 0 || dy == 1 || dy == band_h - 2 || dy == band_h - 1);
+        for (uint32_t px = 0; px < fw; px++) {
+            uint8_t *dst = fb + ((uint32_t)gy * fw + px) * 4;
+            if (is_wall) { dst[0] = 255; dst[1] = 92; dst[2] = 36; dst[3] = 255; } /* Electric arcade blue */
+            else { dst[0] = 14; dst[1] = 6; dst[2] = 5; dst[3] = 255; }
+        }
+    }
+    int32_t hero_x = (int32_t)((phase * (int32_t)(fw + 200)) / 1000) - 100;
+    /* Glowing golden pellets ahead of Chomp (already eaten behind him!) */
+    for (int32_t px = 28; px < (int32_t)fw - 20; px += 34) {
+        if (px <= hero_x + 4) continue;
+        int big = ((px / 34) % 8 == 3);
+        int32_t pr = big ? 5 : 2;
+        for (int32_t dy = -pr; dy <= pr; dy++) {
+            int32_t gy = y_center + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t dx = -pr; dx <= pr; dx++) {
+                int32_t gx = px + dx; if (gx < 0 || gx >= (int32_t)fw) continue;
+                if (dx * dx + dy * dy <= pr * pr) {
+                    uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                    dst[0] = big ? 175 : 140; dst[1] = big ? 218 : 196; dst[2] = 255; dst[3] = 255;
+                }
+            }
+        }
+    }
+    /* Chasing Ghost 1 (Blinky Red) & Ghost 2 (Inky Cyan) */
+    int32_t g1x = hero_x - 62, g2x = hero_x - 106;
+    if (g1x > -24 && g1x < (int32_t)fw + 24) prism_draw_ghost_sprite(fb, fw, fh, g1x, y_center, 11, 255, 58, 58, phase / 18);
+    if (g2x > -24 && g2x < (int32_t)fw + 24) prism_draw_ghost_sprite(fb, fw, fh, g2x, y_center, 11, 64, 224, 255, phase / 18 + 2);
+    /* Munching yellow hero */
+    int mouth = ((phase / 24) % 3); /* 0=closed, 1=mid, 2=wide */
+    if (hero_x > -24 && hero_x < (int32_t)fw + 24) prism_draw_chomp_sprite(fb, fw, fh, hero_x, y_center, 12, mouth, 1);
+}
+
+/* Draw live 3D perspective warp star strip (zero trig, pure integer math, 60 FPS!) */
+static inline void prism_draw_3d_warp_strip(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t y0, int32_t h, int32_t phase, uint8_t cr, uint8_t cg, uint8_t cb
+) {
+    for (int32_t dy = 0; dy < h; dy++) {
+        int32_t gy = y0 + dy; if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (uint32_t px = 0; px < fw; px++) {
+            uint8_t *dst = fb + ((uint32_t)gy * fw + px) * 4;
+            dst[0] = (uint8_t)(cb / 10); dst[1] = (uint8_t)(cg / 12); dst[2] = (uint8_t)(cr / 14); dst[3] = 255;
+        }
+    }
+    for (int s = 0; s < 36; s++) {
+        uint32_t seed = (uint32_t)(s * 2654435761u);
+        int32_t speed = 1 + (int32_t)(seed % 3);
+        int32_t x = (int32_t)(((seed >> 8) + (uint32_t)(phase * speed * (int32_t)fw / 1000)) % fw);
+        int32_t y = y0 + (int32_t)((seed >> 16) % (uint32_t)(h > 0 ? h : 1));
+        int32_t len = 3 + speed * 4;
+        for (int32_t k = 0; k < len; k++) {
+            int32_t gx = x - k;
+            if (gx < 0 || gx >= (int32_t)fw || y < 0 || y >= (int32_t)fh) continue;
+            uint8_t *dst = fb + ((uint32_t)y * fw + (uint32_t)gx) * 4;
+            uint8_t br = (uint8_t)((len - k) * 255 / len);
+            dst[0] = (uint8_t)((cb * br) / 255); dst[1] = (uint8_t)((cg * br) / 255); dst[2] = (uint8_t)((cr * br) / 255); dst[3] = 255;
+        }
+    }
+}
+
+static inline void prism_render_chomp_backdrop(uint8_t *out, uint32_t fw, uint32_t fh) {
+    for (uint32_t y = 0; y < fh; y++) {
+        int scan = (y & 3) == 3;
+        for (uint32_t x = 0; x < fw; x++) {
+            uint8_t *dst = out + (y * fw + x) * 4;
+            uint8_t r = scan ? 3 : 6, g = scan ? 3 : 7, b = scan ? 10 : 20;
+            /* Faint cobalt arcade grid maze background */
+            if (((x % 72) == 0 || (y % 72) == 0) && !scan) { r = 10; g = 24; b = 68; }
+            dst[0] = b; dst[1] = g; dst[2] = r; dst[3] = 255;
+        }
+    }
+    /* Crisp neon-blue arcade outer maze double-walls */
+    for (uint32_t x = 10; x < fw - 10; x++) {
+        for (int dy = 0; dy < 2; dy++) {
+            uint8_t *t = out + ((uint32_t)(10 + dy) * fw + x) * 4;
+            uint8_t *bt = out + ((fh - 12 + (uint32_t)dy) * fw + x) * 4;
+            t[0] = 255; t[1] = 102; t[2] = 32; t[3] = 255;
+            bt[0] = 255; bt[1] = 102; bt[2] = 32; bt[3] = 255;
+        }
+    }
+}
+
+static inline void prism_render_nebula_backdrop(uint8_t *out, uint32_t fw, uint32_t fh) {
+    /* Deep 3D space perspective starfield + glowing cyan/magenta nebula horizon */
+    int32_t cx = (int32_t)(fw / 2), cy = (int32_t)(fh / 2);
+    for (uint32_t y = 0; y < fh; y++) {
+        int32_t dy = (int32_t)y - cy;
+        int32_t ady = dy < 0 ? -dy : dy;
+        for (uint32_t x = 0; x < fw; x++) {
+            int32_t dx = (int32_t)x - cx;
+            int32_t adx = dx < 0 ? -dx : dx;
+            int32_t dist2 = (dx * dx) / 2 + dy * dy;
+            int32_t r = 4, g = 6, b = 18;
+            /* Smooth seamless cyan -> indigo -> magenta radial warp nebula (zero center seam!) */
+            int32_t maxd = (int32_t)(fh * fh / 2);
+            if (dist2 < maxd) {
+                int32_t t = (maxd - dist2) * 255 / maxd;
+                int32_t lr = ((dx + cx) * 255) / (int32_t)(fw > 0 ? fw : 1);
+                if (lr < 0) lr = 0;
+                if (lr > 255) lr = 255;
+                int32_t nr = (12 * (255 - lr) + 74 * lr) / 255;
+                int32_t ng = (68 * (255 - lr) + 20 * lr) / 255;
+                int32_t nb = (108 * (255 - lr) + 102 * lr) / 255;
+                r += (t * nr) / 255;
+                g += (t * ng) / 255;
+                b += (t * nb) / 255;
+            }
+            /* Subtle 3D radial perspective warp rays */
+            if (ady > 24 || adx > 24) {
+                int32_t slope = (adx * 16) / (ady > 0 ? ady : 1);
+                if (dy > 40 && (slope == 4 || slope == 10 || slope == 20 || slope == 36)) {
+                    r += 8; g += 26; b += 42;
+                }
+            }
+            /* Crisp starfield dots */
+            uint32_t h = (x * 73856093u) ^ (y * 19349663u);
+            if ((h % 1409u) == 0) { r = 210; g = 240; b = 255; }
+            if (r > 255) r = 255;
+            if (g > 255) g = 255;
+            if (b > 255) b = 255;
+            uint8_t *dst = out + (y * fw + x) * 4;
+            dst[0] = (uint8_t)b; dst[1] = (uint8_t)g; dst[2] = (uint8_t)r; dst[3] = 255;
+        }
+    }
+}
+
+/* Draw holographic corner reticle brackets for Nebula 3D Warp & Chomp Arcade */
 static inline void prism_draw_liquid_card_themed(
     uint8_t *fb, const uint8_t *bg_cache, uint32_t fw, uint32_t fh,
     int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius,
     uint8_t accent_r, uint8_t accent_g, uint8_t accent_b,
     int selected, int high_contrast, int unavailable,
     int32_t sheen_phase,
-    int theme_id /* 0=Aurora Glass, 1=Cupertino, 2=Glyph Matrix */
+    int theme_id /* 0=Aurora, 1=Cupertino Pro, 2=Glyph 8-Bit, 3=Chomp Arcade, 4=Nebula 3D Warp */
 ) {
+    if (theme_id == 3 && !high_contrast) {
+        /* Chomp Arcade (Pac-Man-inspired): electric cobalt double maze border, glowing golden selected rim! */
+        for (int32_t py = 0; py < h; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = 0; px < w; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                uint8_t mask = prism_rounded_mask(px, py, w, h, 18);
+                if (mask == 0) continue;
+                int32_t dx = 0, dy = 0;
+                if (px < 18) dx = 18 - px;
+                else if (px >= w - 18) dx = px - (w - 19);
+                if (py < 18) dy = 18 - py;
+                else if (py >= h - 18) dy = py - (h - 19);
+                int d2 = dx * dx + dy * dy;
+                int bw = selected ? 4 : 2;
+                int is_outer = (px < bw || px >= w - bw || py < bw || py >= h - bw || (dx > 0 && dy > 0 && d2 >= (18 - bw) * (18 - bw)));
+                int is_inner = (selected && (px == 9 || px == w - 10 || py == 9 || py == h - 10));
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                if (is_outer) {
+                    if (selected) { dst[0] = 0; dst[1] = 216; dst[2] = 255; dst[3] = 255; } /* Chomp Gold */
+                    else { dst[0] = 255; dst[1] = 104; dst[2] = 32; dst[3] = 255; } /* Neon Maze Blue */
+                } else if (is_inner) {
+                    dst[0] = 255; dst[1] = 120; dst[2] = 40; dst[3] = 255;
+                } else {
+                    uint8_t base = selected ? 20 : 12;
+                    dst[0] = (uint8_t)(base + 22); dst[1] = (uint8_t)(base + 4); dst[2] = base; dst[3] = 242;
+                }
+            }
+        }
+        return;
+    }
+
+    if (theme_id == 4 && !high_contrast) {
+        /* Nebula 3D Warp: translucent dark holographic HUD panel with glowing cyan corner reticles! */
+        for (int32_t py = 0; py < h; py++) {
+            int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = 0; px < w; px++) {
+                int32_t gx = x + px; if (gx < 0 || gx >= (int32_t)fw) continue;
+                uint8_t mask = prism_rounded_mask(px, py, w, h, 14);
+                if (mask == 0) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                int in_corner = ((px < 26 || px >= w - 26) && (py < 26 || py >= h - 26));
+                int border = (px < 2 || px >= w - 2 || py < 2 || py >= h - 2);
+                int thick_c = in_corner && (px < 4 || px >= w - 4 || py < 4 || py >= h - 4);
+                if (thick_c && selected) { dst[0] = 255; dst[1] = 236; dst[2] = 72; dst[3] = 255; }
+                else if (border) {
+                    if (selected) prism_blend_pixel(dst, 255, 224, 56, 255);
+                    else prism_blend_pixel(dst, 195, 130, 80, 180);
+                } else {
+                    const uint8_t *bg = bg_cache + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                    uint8_t fr = (uint8_t)((bg[2] * 90 + (selected ? 16 : 8) * 165) / 255);
+                    uint8_t fg = (uint8_t)((bg[1] * 90 + (selected ? 38 : 18) * 165) / 255);
+                    uint8_t fb2 = (uint8_t)((bg[0] * 90 + (selected ? 76 : 42) * 165) / 255);
+                    if ((py & 3) == 0) { fr += 4; fg += 6; fb2 += 8; } /* subtle holo scanline */
+                    prism_blend_pixel(dst, fb2, fg, fr, (uint8_t)((220 * mask) / 255));
+                }
+            }
+        }
+        return;
+    }
     if (theme_id == 2 && !high_contrast) {
         /* Glyph Matrix (8-bit retro video-game x Nothing OS): chunky stepped corners, block shadow & Signal Red LED frame */
         int32_t sh = selected ? 10 : 6;

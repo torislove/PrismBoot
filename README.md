@@ -15,27 +15,31 @@
   <img src="docs/theme-cupertino.png" width="32%" alt="PrismBoot Cupertino Pro (macOS Dark Glass) Theme">
   <img src="docs/theme-glyph.png" width="32%" alt="PrismBoot Glyph Matrix 8-Bit (Nothing OS) Theme">
 </p>
+<p align="center">
+  <img src="docs/theme-chomp.png" width="48%" alt="PrismBoot Chomp Arcade (Live Animated Pac-Man) Theme">
+  <img src="docs/theme-nebula.png" width="48%" alt="PrismBoot Nebula 3D Warp (Animated Starfield) Theme">
+</p>
 
 <p align="center">
   <img src="docs/app-home.png" width="76%" alt="PrismBoot Beginner-Friendly Liquid-Glass Desktop Home App">
 </p>
 
-<h2 align="center">⬇️ Direct App Downloads &amp; Easy Install (v0.9.1)</h2>
+<h2 align="center">⬇️ Direct App Downloads &amp; Easy Install (v1.0.0)</h2>
 
 <p align="center">
-  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.9.1/PrismBoot-windows-x64.exe"><img src="https://img.shields.io/badge/Download-Windows%20App%20(.exe)-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows App .exe"></a>
-  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.9.1/prismboot_0.9.1_amd64.deb"><img src="https://img.shields.io/badge/Download-Ubuntu%2FDebian%20(.deb)-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Download Ubuntu Debian .deb"></a>
-  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.9.1/prismboot-0.9.1.tar.gz"><img src="https://img.shields.io/badge/Download-All%20Linux%20(.tar.gz)-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download Linux .tar.gz"></a>
-  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.9.1/Prism.efi"><img src="https://img.shields.io/badge/Download-Prism.efi%20(UEFI)-38bdf8?style=for-the-badge" alt="Download Prism.efi"></a>
-  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.9.1/SHA256SUMS.txt"><img src="https://img.shields.io/badge/Verify-SHA256SUMS.txt-10b981?style=for-the-badge" alt="SHA256 Checksums"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v1.0.0/PrismBoot-windows-x64.exe"><img src="https://img.shields.io/badge/Download-Windows%20App%20(.exe)-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows App .exe"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v1.0.0/prismboot_1.0.0_amd64.deb"><img src="https://img.shields.io/badge/Download-Ubuntu%2FDebian%20(.deb)-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Download Ubuntu Debian .deb"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v1.0.0/prismboot-1.0.0.tar.gz"><img src="https://img.shields.io/badge/Download-All%20Linux%20(.tar.gz)-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download Linux .tar.gz"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v1.0.0/Prism.efi"><img src="https://img.shields.io/badge/Download-Prism.efi%20(UEFI)-38bdf8?style=for-the-badge" alt="Download Prism.efi"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v1.0.0/SHA256SUMS.txt"><img src="https://img.shields.io/badge/Verify-SHA256SUMS.txt-10b981?style=for-the-badge" alt="SHA256 Checksums"></a>
 </p>
 
 | Platform | Real Bundled App | Easy Install |
 |---|---|---|
-| **Windows 10 / 11** *(Standalone `.exe`)* | [PrismBoot-windows-x64.exe](https://github.com/torislove/PrismBoot/releases/download/v0.9.1/PrismBoot-windows-x64.exe) | Double-click once! Includes built-in **GitHub auto-updater** (SHA-256 verified) + opt-in startup check. |
-| **Ubuntu / Debian / Mint / Pop!_OS** *(Real `.deb`)* | [prismboot_0.9.1_amd64.deb](https://github.com/torislove/PrismBoot/releases/download/v0.9.1/prismboot_0.9.1_amd64.deb) | Double-click to install via App Center — or run `sudo apt install ./prismboot_0.9.1_amd64.deb` |
-| **Fedora / Arch / openSUSE / NixOS** | [prismboot-0.9.1.tar.gz](https://github.com/torislove/PrismBoot/releases/download/v0.9.1/prismboot-0.9.1.tar.gz) | `curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh \| bash` |
-| **UEFI Bootloader** *(3 Persistent Themes!)* | [Prism.efi (1.7 MB)](https://github.com/torislove/PrismBoot/releases/download/v0.9.1/Prism.efi) | Pick theme right inside **Card 1** of the app (or press `S` at boot — saves automatically!) — [SHA256SUMS.txt](https://github.com/torislove/PrismBoot/releases/download/v0.9.1/SHA256SUMS.txt) |
+| **Windows 10 / 11** *(Standalone `.exe`)* | [PrismBoot-windows-x64.exe](https://github.com/torislove/PrismBoot/releases/download/v1.0.0/PrismBoot-windows-x64.exe) | Double-click once! Includes built-in **GitHub auto-updater** (SHA-256 verified) + opt-in startup check. |
+| **Ubuntu / Debian / Mint / Pop!_OS** *(Real `.deb`)* | [prismboot_1.0.0_amd64.deb](https://github.com/torislove/PrismBoot/releases/download/v1.0.0/prismboot_1.0.0_amd64.deb) | Double-click to install via App Center — or run `sudo apt install ./prismboot_1.0.0_amd64.deb` |
+| **Fedora / Arch / openSUSE / NixOS** | [prismboot-1.0.0.tar.gz](https://github.com/torislove/PrismBoot/releases/download/v1.0.0/prismboot-1.0.0.tar.gz) | `curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh \| bash` |
+| **UEFI Bootloader** *(5 Animated Themes!)* | [Prism.efi (1.7 MB)](https://github.com/torislove/PrismBoot/releases/download/v1.0.0/Prism.efi) | **Aurora Glass** · **Cupertino Pro** · **Glyph 8-Bit** · **Chomp Arcade** · **Nebula 3D Warp** — [SHA256SUMS.txt](https://github.com/torislove/PrismBoot/releases/download/v1.0.0/SHA256SUMS.txt) |
 
 > **Windows SmartScreen note:** Because `PrismBoot-windows-x64.exe` is unsigned open-source software, Windows may show *"Windows protected your PC"* on first run — click **More info → Run anyway** (you can verify the file hash against `SHA256SUMS.txt`).
 >

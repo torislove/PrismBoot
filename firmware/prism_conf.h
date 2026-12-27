@@ -5,9 +5,12 @@
 #include "prism_state.h"
 
 #define PRISM_MAX_CUSTOM_ENTRIES 12
-#define PRISM_THEME_AURORA   0
+#define PRISM_THEME_AURORA    0
 #define PRISM_THEME_CUPERTINO 1
-#define PRISM_THEME_GLYPH    2
+#define PRISM_THEME_GLYPH     2
+#define PRISM_THEME_CHOMP     3
+#define PRISM_THEME_NEBULA    4
+#define PRISM_THEME_COUNT     5
 
 typedef struct {
     char label[49];
@@ -165,6 +168,8 @@ static inline void prism_conf_parse(const char *text, uint32_t text_len, PrismCo
             } else if (prism_ci_eq(key, "theme")) {
                 if (prism_ci_eq(val, "cupertino") || prism_ci_eq(val, "macos")) cfg->theme = PRISM_THEME_CUPERTINO;
                 else if (prism_ci_eq(val, "glyph-matrix") || prism_ci_eq(val, "glyph") || prism_ci_eq(val, "nothing")) cfg->theme = PRISM_THEME_GLYPH;
+                else if (prism_ci_eq(val, "chomp-arcade") || prism_ci_eq(val, "chomp") || prism_ci_eq(val, "pacman")) cfg->theme = PRISM_THEME_CHOMP;
+                else if (prism_ci_eq(val, "nebula-warp") || prism_ci_eq(val, "nebula") || prism_ci_eq(val, "space")) cfg->theme = PRISM_THEME_NEBULA;
                 else cfg->theme = PRISM_THEME_AURORA;
             }
         }
