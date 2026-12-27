@@ -1,0 +1,32 @@
+title-text: ""
+desktop-image: "sky.png"
+desktop-color: "#0b1632"
+terminal-font: "Unifont Regular 16"
++ boot_menu {
+ left = 30%
+ top = 27%
+ width = 40%
+ height = 46%
+ item_font = "Glass Regular 28"
+ item_color = "#deebff"
+ selected_item_color = "#ffffff"
+ icon_width = 64
+ icon_height = 64
+ item_icon_space = 22
+ item_height = 78
+ item_padding = 8
+ item_spacing = 10
+ item_pixmap_style = "rest_*.png"
+ selected_item_pixmap_style = "focus_*.png"
+}
++ label {
+ id = "__timeout__"
+ left = 25%
+ top = 22%
+ width = 50%
+ height = 4%
+ align = "center"
+ font = "Glass Regular 28"
+ color = "#bdeaff"
+ text = "Starting selected system in %d s"
+}

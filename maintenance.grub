@@ -1,0 +1,26 @@
+if [ -z "$boot_once" -a -z "$recordfail" -a -z "$initrdfail" ]; then
+  set prism_ready=no
+  if [ "$prism_left" = 3 ]; then
+    set prism_left=2
+    set prism_ready=yes
+  elif [ "$prism_left" = 2 ]; then
+    set prism_left=1
+    set prism_ready=yes
+  elif [ "$prism_left" = 1 ]; then
+    set prism_left=0
+    set prism_ready=yes
+  fi
+  if [ "$prism_ready" = yes ]; then
+    if save_env prism_left; then
+      if [ "$prism_os" = windows ]; then
+        set default=windows-choice
+        set timeout_style=menu
+        set timeout=8
+      elif [ "$prism_os" = ubuntu ]; then
+        set default=0
+        set timeout_style=menu
+        set timeout=8
+      fi
+    fi
+  fi
+fi

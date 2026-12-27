@@ -2,9 +2,9 @@
 <h1 align="center">PrismBoot</h1>
 <p align="center">Choose your operating system. Keep a way back.</p>
 
-**Planning stage · Apache-2.0 · No installable release**
+**Linux developer prototype · Apache-2.0 · No stable release**
 
-PrismBoot is a proposed free, open-source multi-boot manager for people who switch between Windows and Linux. Its first job is to answer three questions before anything changes.
+PrismBoot is an experimental free, open-source multi-boot manager for people who switch between Windows and Linux. Its first job is to answer three questions before anything changes.
 
 1. Which systems can I start?
 2. What will happen when I restart?
@@ -13,6 +13,8 @@ PrismBoot is a proposed free, open-source multi-boot manager for people who swit
 Imagine a Windows update has finished and your laptop goes straight into Windows. PrismBoot should show whether the Ubuntu loader still exists, explain what changed and offer a one-time boot before suggesting a permanent change.
 
 ## Start here
+
+**[Live dashboard and GRUB controls](docs/LIVE.md)** — Linux inventory works locally. Boot changes are experimental and require a compatible existing installation.
 
 **[Open the offline preview](index.html)** by downloading the repository and double-clicking index.html. Choose Windows or Linux and press **Simulate 3 restarts**. The top banner shows what happens next. Try **Show recovery** during the sequence.
 
@@ -28,7 +30,7 @@ Imagine a Windows update has finished and your laptop goes straight into Windows
 
 The design starts with separate glass cards, keyboard navigation and no countdown. A small desktop companion handles settings that only work after sign-in. An animated pre-boot interface is a research goal.
 
-This repository contains plans, original project artwork and documentation checks. It contains no installer or device-specific boot scripts. **Do not change your boot settings to try this project.** No operating system is certified yet.
+This repository contains a local dashboard, simulator and experimental Ubuntu GRUB helper. **Use the preview to try the design without changing your boot settings.** No operating system is certified yet.
 
 ## Free distribution
 
