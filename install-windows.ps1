@@ -7,11 +7,15 @@ $Src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $InstallDir = Join-Path $env:LOCALAPPDATA 'PrismBoot'
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
-foreach ($file in @('PrismBoot-Status.cmd', 'index.html', 'README.md', 'LICENSE', 'LICENSE-MIT', 'DISCLAIMER.md')) {
+foreach ($file in @('PrismBoot-Status.cmd', 'index.html', 'SIMPLE_GUIDE.md', 'README.md', 'LICENSE', 'LICENSE-MIT', 'DISCLAIMER.md')) {
     $path = Join-Path $Src $file
     if (Test-Path $path) {
         Copy-Item -Force -LiteralPath $path -Destination (Join-Path $InstallDir $file)
     }
+}
+$assets = Join-Path $Src 'assets'
+if (Test-Path $assets) {
+    Copy-Item -Force -Recurse -LiteralPath $assets -Destination (Join-Path $InstallDir 'assets')
 }
 
 $Wsh = New-Object -ComObject WScript.Shell

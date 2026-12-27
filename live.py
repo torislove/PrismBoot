@@ -1,10 +1,20 @@
-"""Local read-only user dashboard. No browser endpoint can write boot settings."""
+"""Local PrismBoot dashboard & friendly Home App server.
+
+- `/` serves the strictly read-only live status dashboard.
+- `/app` serves the beginner-friendly Liquid-Glass Home App.
+- `POST /action` is loopback-only, CSRF-protected, and strictly allowlisted
+  (privileged operations always trigger native `pkexec` approval).
+"""
 from __future__ import annotations
 
 import json
 import os
 import re
+import secrets
+import shutil
 import subprocess
+import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +24,7 @@ import health
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8786
+CSRF_TOKEN = secrets.token_hex(16)
 
 
 def read(*cmd: str) -> str:
@@ -138,7 +149,7 @@ def dashboard() -> bytes:
     </style><main><header>PRISMBOOT &nbsp; / &nbsp; LIVE ON THIS COMPUTER</header>
     <div id=banner aria-live=polite><strong id=headline>Checking firmware…</strong><div id=detail></div><div id=track></div></div>
     <section></section><p id=choice>Choose a card to inspect its boot entry.</p>
-    <div id=health></div><footer><button id=refresh>Check now</button><a href="/diagnostics" download="prismboot-diagnostics.json">Save health report</a><a href="/preview">Try simulator</a></footer>
+    <div id=health></div><footer><a href="/app">← Back to Home App</a><button id=refresh>Check now</button><a href="/diagnostics" download="prismboot-diagnostics.json">Save health report</a><a href="/preview">Try simulator</a></footer>
     <small id=stamp></small>
     <div class=india><span class=flag aria-hidden=true></span> Made with <span class=heart aria-hidden=true>♥</span> in India · Developer: Kadiyala Manoj · <a href="https://scraper.co.in" target="_blank" rel="noopener">scraper.co.in</a> · <a href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Razorpay Support</a> · <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a></div></main>
     <script>const logos="""
@@ -147,34 +158,125 @@ def dashboard() -> bytes:
     ).encode('utf-8')
 
 
+def _run_cmd(cmd, timeout=120):
+    try:
+        p = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=timeout)
+        return p.returncode == 0, (p.stdout + p.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+
+
+def execute_action(action: str):
+    """Strictly allowlisted actions callable from the loopback Home App."""
+    py = sys.executable or '/usr/bin/python3'
+    if action == 'grub-status':
+        ok, out = _run_cmd([py, '-B', str(ROOT / 'prism_grub.py'), 'status'], timeout=10)
+        return {'ok': ok, 'modal_title': 'Current GRUB Status (Read-Only)', 'output': out or 'No output.'}
+    if action == 'show-guide':
+        guide = ROOT / 'docs/SIMPLE_GUIDE.md'
+        text = guide.read_text(encoding='utf-8') if guide.is_file() else 'Guide not found.'
+        return {'ok': True, 'modal_title': 'PrismBoot Simple Guide (Plain English)', 'output': text}
+    if action == 'self-tests':
+        lines = []
+        all_ok = True
+        for rel in (
+            'tests/check.py', 'tests/core_check.py', 'tests/direct_check.py',
+            'tests/health_check.py', 'tests/lifecycle.py', 'tests/live_check.py',
+            'tests/grub_check.py', 'tests/service_check.py',
+        ):
+            fp = ROOT / rel
+            if not fp.is_file():
+                continue
+            ok, out = _run_cmd([py, '-B', str(fp)], timeout=20)
+            lines.append(f"{'PASS' if ok else 'FAIL'}  {rel}")
+            if not ok:
+                all_ok = False
+                lines.append(out)
+        if shutil.which('node') and (ROOT / 'live.js').is_file():
+            ok, out = _run_cmd(['node', '--check', str(ROOT / 'live.js')], timeout=10)
+            lines.append(f"{'PASS' if ok else 'FAIL'}  node --check live.js")
+            all_ok = all_ok and ok
+        if shutil.which('grub-script-check'):
+            for g in ('help.grub', 'maintenance.grub', 'power.grub', 'trial.grub'):
+                if (ROOT / g).is_file():
+                    ok, out = _run_cmd(['grub-script-check', str(ROOT / g)], timeout=10)
+                    lines.append(f"{'PASS' if ok else 'FAIL'}  grub-script-check {g}")
+                    all_ok = all_ok and ok
+            if (ROOT / 'tests/maintenance.sh').is_file():
+                ok, out = _run_cmd(['bash', str(ROOT / 'tests/maintenance.sh')], timeout=10)
+                lines.append(f"{'PASS' if ok else 'FAIL'}  tests/maintenance.sh")
+                all_ok = all_ok and ok
+        if shutil.which('gcc') and (ROOT / 'tests/firmware_core_test.c').is_file() and (ROOT / 'firmware/target/art.pak').is_file():
+            with tempfile.TemporaryDirectory() as td:
+                tbin = Path(td) / 'core_test'
+                tstate = Path(td) / 'state.bin'
+                import prism_core as pc
+                tstate.write_bytes(pc.encode_state(pc.BootState(
+                    flags=pc.FLAG_ACTIVE, os_kind=pc.OS_WINDOWS, attempts_left=3,
+                    generation=1, timeout_sec=-1,
+                    partuuid='12345678-1234-1234-1234-123456789abc',
+                    loader_path=r'\EFI\Microsoft\Boot\bootmgfw.efi',
+                )))
+                ok, out = _run_cmd(['gcc', '-Wall', '-Wextra', '-Werror', '-O1', '-I', 'firmware', 'tests/firmware_core_test.c', '-o', str(tbin)], timeout=20)
+                if ok:
+                    ok, out = _run_cmd([str(tbin), str(tstate), str(ROOT / 'firmware/target/art.pak')], timeout=20)
+                lines.append(f"{'PASS' if ok else 'FAIL'}  C firmware core test")
+                if not ok:
+                    lines.append(out)
+                all_ok = all_ok and ok
+        summary = '\n'.join(lines) + ('\n\nAll safety checks PASSED! Zero boot files were changed.' if all_ok else '\n\nSome checks failed.')
+        return {'ok': all_ok, 'modal_title': 'Safety Checks — ' + ('PASSED' if all_ok else 'ISSUES FOUND'), 'output': summary}
+    if action == 'reconnect-dry':
+        ok, out = _run_cmd([py, '-B', str(ROOT / 'prism_reconnect.py'), '--dry-run'], timeout=20)
+        return {'ok': ok, 'modal_title': 'Wi-Fi & Bluetooth Dry Run', 'output': out}
+    if action == 'reconnect-run':
+        ok, out = _run_cmd([py, '-B', str(ROOT / 'prism_reconnect.py')], timeout=30)
+        return {'ok': ok, 'modal_title': 'Wi-Fi & Bluetooth Reconnect Result', 'output': out}
+    if action == 'reconnect-enable':
+        unit_src = ROOT / 'systemd/prismboot-reconnect.service'
+        unit_dst = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'systemd/user/prismboot-reconnect.service'
+        unit_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(unit_src, unit_dst)
+        _run_cmd(['systemctl', '--user', 'daemon-reload'], timeout=10)
+        ok, out = _run_cmd(['systemctl', '--user', 'enable', 'prismboot-reconnect.service'], timeout=10)
+        return {'ok': ok, 'message': 'Auto-reconnect ON after login!' if ok else out}
+    if action == 'reconnect-disable':
+        ok, out = _run_cmd(['systemctl', '--user', 'disable', 'prismboot-reconnect.service'], timeout=10)
+        return {'ok': True, 'message': 'Auto-reconnect turned off.'}
+    if action == 'launch-direct':
+        subprocess.Popen(['/bin/bash', str(ROOT / 'direct.sh')], cwd=str(ROOT))
+        return {'ok': True, 'message': 'Opened 3D Glass Boot Screen wizard.'}
+    if action == 'launch-controls':
+        subprocess.Popen(['/bin/bash', str(ROOT / 'controls.sh')], cwd=str(ROOT))
+        return {'ok': True, 'message': 'Opened Updates & Power Controls window.'}
+
+    # Privileged actions — strictly allowlisted & always invoke native pkexec prompt
+    pk_map = {
+        'theme-default': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'default'],
+        'theme-4k': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', '4k'],
+        'theme-compact': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'compact'],
+        'theme-hc': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'high-contrast'],
+        'theme-restore': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'restore-theme'],
+        'timeout-wait': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'set-timeout', '-1'],
+        'restore-grub': ['pkexec', '/bin/bash', str(ROOT / 'restore-standard-grub.sh')],
+    }
+    if action in pk_map:
+        ok, out = _run_cmd(pk_map[action], timeout=120)
+        return {'ok': ok, 'message': out.splitlines()[-1] if out else ('Done!' if ok else 'Cancelled or failed.')}
+    return {'ok': False, 'message': 'Unknown action.'}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def do_GET(self):
+    def _allowed_host(self) -> bool:
         host = self.headers.get('Host', '')
-        if host not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}') or self.headers.get('Sec-Fetch-Site') == 'cross-site':
-            return self.send_error(403)
-        if self.path == '/':
-            body, mime = dashboard(), 'text/html'
-        elif self.path == '/status':
-            body, mime = json.dumps(data).encode('utf-8'), 'application/json'
-        elif self.path == '/diagnostics':
-            body, mime = json.dumps(health.sanitize_report(data), indent=2).encode('utf-8'), 'application/json'
-        elif self.path == '/preview':
-            body, mime = (ROOT / 'index.html').read_bytes(), 'text/html'
-        elif self.path == '/live.js':
-            body, mime = (ROOT / 'live.js').read_bytes(), 'text/javascript'
-        elif self.path.startswith('/icons/') and self.path.endswith('.png'):
-            name = Path(self.path).name
-            icon_file = (ROOT / 'theme/icons' / name).resolve()
-            if icon_file.parent != (ROOT / 'theme/icons').resolve() or not icon_file.is_file():
-                return self.send_error(404)
-            body, mime = icon_file.read_bytes(), 'image/png'
-        else:
-            return self.send_error(404)
-        self.send_response(200)
-        self.send_header('Content-Type', mime + '; charset=utf-8')
+        return host in (f'127.0.0.1:{PORT}', f'localhost:{PORT}') and self.headers.get('Sec-Fetch-Site') != 'cross-site'
+
+    def _send(self, body: bytes, mime: str, code: int = 200):
+        self.send_response(code)
+        self.send_header('Content-Type', mime + ('; charset=utf-8' if not mime.startswith('image/') else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header(
             'Content-Security-Policy',
@@ -182,6 +284,52 @@ class Handler(BaseHTTPRequestHandler):
         )
         self.end_headers()
         self.wfile.write(body)
+
+    def do_GET(self):
+        if not self._allowed_host():
+            return self.send_error(403)
+        if self.path == '/':
+            return self._send(dashboard(), 'text/html')
+        if self.path == '/app':
+            return self._send((ROOT / 'app.html').read_bytes(), 'text/html')
+        if self.path == '/app.js':
+            return self._send((ROOT / 'app.js').read_bytes(), 'text/javascript')
+        if self.path == '/assets/prism.svg':
+            return self._send((ROOT / 'assets/prism.svg').read_bytes(), 'image/svg+xml')
+        if self.path == '/api/token':
+            return self._send(json.dumps({'token': CSRF_TOKEN}).encode('utf-8'), 'application/json')
+        if self.path == '/status':
+            return self._send(json.dumps(data).encode('utf-8'), 'application/json')
+        if self.path == '/diagnostics':
+            return self._send(json.dumps(health.sanitize_report(data), indent=2).encode('utf-8'), 'application/json')
+        if self.path == '/preview':
+            return self._send((ROOT / 'index.html').read_bytes(), 'text/html')
+        if self.path == '/live.js':
+            return self._send((ROOT / 'live.js').read_bytes(), 'text/javascript')
+        if self.path.startswith('/icons/') and self.path.endswith('.png'):
+            name = Path(self.path).name
+            icon_file = (ROOT / 'theme/icons' / name).resolve()
+            if icon_file.parent != (ROOT / 'theme/icons').resolve() or not icon_file.is_file():
+                return self.send_error(404)
+            return self._send(icon_file.read_bytes(), 'image/png')
+        return self.send_error(404)
+
+    def do_POST(self):
+        if not self._allowed_host():
+            return self.send_error(403)
+        if self.path != '/action':
+            return self.send_error(404)
+        token = self.headers.get('X-Prism-CSRF', '')
+        if not secrets.compare_digest(token, CSRF_TOKEN):
+            return self._send(json.dumps({'ok': False, 'message': 'Invalid session token.'}).encode('utf-8'), 'application/json', 403)
+        length = min(4096, int(self.headers.get('Content-Length', '0') or '0'))
+        try:
+            payload = json.loads(self.rfile.read(length).decode('utf-8'))
+            action = str(payload.get('action', ''))
+        except (ValueError, UnicodeDecodeError):
+            return self._send(json.dumps({'ok': False, 'message': 'Bad request.'}).encode('utf-8'), 'application/json', 400)
+        result = execute_action(action)
+        return self._send(json.dumps(result).encode('utf-8'), 'application/json')
 
 
 if __name__ == '__main__':

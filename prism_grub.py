@@ -140,9 +140,13 @@ def _read_grubenv(env_path: Path, is_sandbox: bool) -> Dict[str, str]:
     if not env_path.exists():
         return {}
     if not is_sandbox and shutil.which("grub-editenv"):
-        out = _run("grub-editenv", str(env_path), "list", check=False).stdout
+        res = _run("grub-editenv", str(env_path), "list", check=False)
+        out = res.stdout if res.returncode == 0 else ""
     else:
-        out = env_path.read_text(encoding="ascii", errors="ignore")
+        try:
+            out = env_path.read_text(encoding="ascii", errors="ignore")
+        except PermissionError:
+            return {}
     result: Dict[str, str] = {}
     for line in out.splitlines():
         if "=" in line and not line.startswith("#"):
@@ -175,16 +179,31 @@ def _write_grubenv_updates(env_path: Path, updates: Dict[str, Optional[str]], is
 
 def cmd_status(root: Path, is_sandbox: bool) -> Dict[str, object]:
     p = _paths(root)
-    cfg_text = p["cfg"].read_text(encoding="utf-8") if p["cfg"].exists() else ""
+    cfg_readable = False
+    cfg_text = ""
+    if p["cfg"].exists():
+        try:
+            cfg_text = p["cfg"].read_text(encoding="utf-8")
+            cfg_readable = True
+        except PermissionError:
+            cfg_readable = False
     env = _read_grubenv(p["env"], is_sandbox)
+    policy_text = ""
+    if p["policy_opt"].exists():
+        try:
+            policy_text = p["policy_opt"].read_text(encoding="utf-8").strip()
+        except PermissionError:
+            policy_text = "(admin required)"
     return {
+        "cfg_readable": cfg_readable,
+        "note": "" if cfg_readable else "grub.cfg requires administrator permission to read menu entries; run with sudo for full list.",
         "entries": detect_entries(cfg_text),
         "windows_target": find_windows_target(cfg_text),
         "grubenv_fs": detect_fs(p["env"], is_sandbox) if p["env"].exists() else "missing",
         "grubenv_writable": detect_fs(p["env"], is_sandbox) in SAFE_GRUBENV_FS if p["env"].exists() else False,
         "theme_active": p["theme_opt"].exists() and (p["theme_dir"] / "theme.txt").is_file(),
         "hooks_installed": p["hook"].exists(),
-        "policy_override": p["policy_opt"].read_text(encoding="utf-8").strip() if p["policy_opt"].exists() else "",
+        "policy_override": policy_text,
         "env": env,
     }
 

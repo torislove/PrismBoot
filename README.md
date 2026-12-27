@@ -15,6 +15,10 @@
   <img src="docs/boot-about.png" width="32%" alt="PrismBoot About, Problems & Solutions Modal (OVMF)">
 </p>
 
+<p align="center">
+  <img src="docs/app-home.png" width="76%" alt="PrismBoot Beginner-Friendly Liquid-Glass Desktop Home App">
+</p>
+
 **Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Linux & Windows · Multi-distro UEFI · 920 KB `Prism.efi`**
 
 > **Experimental Software — Strict "AS IS" Policy:** PrismBoot is provided **AS IS with NO WARRANTY and NO LIABILITY**. Read [DISCLAIMER.md](DISCLAIMER.md) before changing boot settings, test in a VM first, and always keep backups and offline BitLocker/LUKS recovery keys.
