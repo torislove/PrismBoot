@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import health
+import prism_capsule
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8786
@@ -91,6 +92,7 @@ def status():
     network = read('nmcli', '-t', '-f', 'TYPE,STATE', 'device')
     bt = read('bluetoothctl', 'show')
     update_svc = read('systemctl', 'is-enabled', 'prismboot-update.service')
+    cap_data, cap_src = prism_capsule.load_capsule()
     return dict(
         distro=_detect_distro(),
         entries=items,
@@ -109,6 +111,9 @@ def status():
         maintenance=health.installed(),
         direct=health.direct_status(),
         session=health.update_session_status(),
+        capsule=cap_data,
+        capsule_source=cap_src,
+        doctor=prism_capsule.session_doctor(),
         updates=health.updates(),
         boot=health.boot_status(),
         time=time.time(),
@@ -250,6 +255,30 @@ def execute_action(action: str):
         subprocess.Popen(['/bin/bash', str(ROOT / 'controls.sh')], cwd=str(ROOT))
         return {'ok': True, 'message': 'Opened Updates & Power Controls window.'}
 
+    if action == 'capsule-save':
+        cur, _ = prism_capsule.load_capsule()
+        cap = prism_capsule.build_capsule(
+            urls=['https://github.com/torislove/PrismBoot', 'https://scraper.co.in'],
+            note='Workspace saved safely from PrismBoot Linux App (zero passwords/cookies).',
+            existing=cur,
+        )
+        dest = prism_capsule.save_capsule(cap)
+        return {'ok': True, 'modal_title': 'PrismCapsule Saved (Zero Secrets)', 'output': f'Saved safe workspace capsule to:\n{dest}\n\nNo passwords, cookies, or tokens were stored.'}
+    if action == 'capsule-show':
+        cap, src = prism_capsule.load_capsule()
+        return {'ok': True, 'modal_title': 'Saved Workspace (PrismCapsule)', 'output': json.dumps({'source': src, 'capsule': cap}, indent=2)}
+    if action == 'windows-guide':
+        return {
+            'ok': True,
+            'modal_title': 'Install PrismBoot Companion on Windows',
+            'output': (
+                "Boot into Windows, open PowerShell, and paste this ONE line:\n\n"
+                "  irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex\n\n"
+                "It downloads the latest verified release from GitHub, checks SHA-256,\n"
+                "creates Desktop & Start Menu shortcuts, and opens the native Windows GUI app!\n\n"
+                "You get: 1-click switch to Linux, workspace resume, UTC clock fix, Fast Startup safety & updates."
+            ),
+        }
     if action == 'check-update':
         try:
             import urllib.request

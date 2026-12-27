@@ -61,7 +61,7 @@ try {
     }
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    foreach ($file in @('PrismBoot-Status.cmd', 'index.html', 'SIMPLE_GUIDE.md', 'README.md', 'LICENSE', 'LICENSE-MIT', 'DISCLAIMER.md')) {
+    foreach ($file in @('PrismBoot-App.ps1', 'PrismBoot-Status.cmd', 'index.html', 'SIMPLE_GUIDE.md', 'README.md', 'LICENSE', 'LICENSE-MIT', 'DISCLAIMER.md')) {
         $path = Join-Path $SrcDir $file
         if (Test-Path -LiteralPath $path) {
             Copy-Item -Force -LiteralPath $path -Destination (Join-Path $InstallDir $file)
@@ -76,15 +76,19 @@ try {
     foreach ($target in @([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs'))) {
         if (Test-Path -LiteralPath $target) {
             $lnk = $Wsh.CreateShortcut((Join-Path $target 'PrismBoot.lnk'))
-            $lnk.TargetPath = Join-Path $InstallDir 'PrismBoot-Status.cmd'
+            $lnk.TargetPath = 'powershell.exe'
+            $lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $InstallDir 'PrismBoot-App.ps1')`""
             $lnk.WorkingDirectory = $InstallDir
             $lnk.Description = 'PrismBoot Windows Dual-Boot Companion (https://github.com/torislove/PrismBoot)'
             $lnk.Save()
         }
     }
 
+    Set-Content -LiteralPath (Join-Path $InstallDir '.installed') -Value '0.4.0' -Encoding UTF8
     Write-Host ""
     Write-Host "PrismBoot Windows Companion installed to: $InstallDir" -ForegroundColor Green
+    Write-Host "Launching PrismBoot Windows GUI..." -ForegroundColor Cyan
+    Start-Process -FilePath 'powershell.exe' -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $InstallDir 'PrismBoot-App.ps1')`""
     Write-Host "Desktop & Start Menu shortcuts created. No boot settings were changed." -ForegroundColor Gray
     Write-Host "Source & support: https://github.com/torislove/PrismBoot  |  https://scraper.co.in" -ForegroundColor Cyan
 } finally {

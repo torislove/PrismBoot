@@ -249,21 +249,25 @@ static void compute_layout(uint32_t fw, uint32_t fh, uint32_t count, uint32_t se
     L->start = L->page * CARDS_PER_PAGE;
     L->visible = (count > L->start) ? (count - L->start) : 0;
     if (L->visible > CARDS_PER_PAGE) L->visible = CARDS_PER_PAGE;
-    L->card_w = (int32_t)(fw / (L->visible <= 2 ? 4 : (L->visible == 3 ? 4 : 5)));
-    if (L->card_w < 210) L->card_w = 210;
-    if (L->card_w > 340) L->card_w = 340;
-    L->card_h = L->card_w + 48;
-    L->gap = (int32_t)(fw / 34);
+    /* True proportional HiDPI scaling so cards & icons look HUGE and BOLD on 1080p/2560x1600/4K! */
+    int32_t max_w_cap = (int32_t)(fw * (L->visible <= 2 ? 32 : (L->visible == 3 ? 25 : 21)) / 100);
+    if (max_w_cap < 210) max_w_cap = 210;
+    if (max_w_cap > 560) max_w_cap = 560;
+    L->card_w = max_w_cap;
+    L->card_h = (int32_t)(L->card_w * 114 / 100);
+    if (L->card_h > (int32_t)(fh * 56 / 100)) L->card_h = (int32_t)(fh * 56 / 100);
+    L->gap = (int32_t)(fw / 42);
+    if (L->gap < 18) L->gap = 18;
     int32_t total_w = (int32_t)L->visible * L->card_w + ((int32_t)L->visible - 1) * L->gap;
     L->start_x = ((int32_t)fw - total_w) / 2;
-    L->base_y = (int32_t)(fh / 2) - L->card_h / 2 + 18;
+    L->base_y = (int32_t)(fh / 2) - L->card_h / 2 + 22;
     uint32_t slot = selected - L->start;
     L->sel_x = L->start_x + (int32_t)slot * (L->card_w + L->gap);
-    L->sel_y = L->base_y - 16;
+    L->sel_y = L->base_y - 18;
     L->box_x = L->sel_x - 36; if (L->box_x < 0) L->box_x = 0;
     L->box_y = L->sel_y - 36; if (L->box_y < 168) L->box_y = 168;
     L->box_w = L->card_w + 72; if (L->box_x + L->box_w > (int32_t)fw) L->box_w = (int32_t)fw - L->box_x;
-    L->box_h = L->card_h + 84; if (L->box_y + L->box_h > (int32_t)fh - 78) L->box_h = (int32_t)fh - 78 - L->box_y;
+    L->box_h = L->card_h + 88; if (L->box_y + L->box_h > (int32_t)fh - 78) L->box_h = (int32_t)fh - 78 - L->box_y;
 }
 
 static void draw_card_contents(
@@ -288,15 +292,20 @@ static void draw_card_contents(
     if (ae && icon_scratch) {
         uint32_t raw_len = 0, cap = (uint32_t)hdr->icon_sz * hdr->icon_sz * 4;
         if (prz1_decompress(pak_base + ae->offset, ae->length, icon_scratch, cap, &raw_len)) {
-            uint32_t dst_sz = (uint32_t)(cw * 54 / 100);
-            if (dst_sz > 132) dst_sz = 132;
+            /* Bold, huge, crisp OS icon filling 62% of card width (up to 300px on HiDPI!) */
+            uint32_t dst_sz = (uint32_t)(cw * 62 / 100);
+            uint32_t max_h_icon = (uint32_t)(ch * 56 / 100);
+            if (dst_sz > max_h_icon) dst_sz = max_h_icon;
+            if (dst_sz > 300) dst_sz = 300;
             blit_icon_bgra(buf, fw, fh, icon_scratch, hdr->icon_sz,
-                           cx + (cw - (int32_t)dst_sz) / 2, cy + 34, dst_sz, !e->available);
+                           cx + (cw - (int32_t)dst_sz) / 2,
+                           cy + (int32_t)(ch * 9 / 100),
+                           dst_sz, !e->available);
         }
     }
 
     const PrismAAFont *lf = (prism_aa_width(f_card, e->label) > cw - 24) ? f_ui : f_card;
-    prism_aa_draw(buf, fw, fh, lf, cx + (cw - prism_aa_width(lf, e->label)) / 2, cy + ch - 102,
+    prism_aa_draw(buf, fw, fh, lf, cx + (cw - prism_aa_width(lf, e->label)) / 2, cy + ch - 108,
                   e->label, e->available ? 255 : 175, e->available ? 255 : 185, e->available ? 255 : 200, 255);
 
     if (!e->available) {

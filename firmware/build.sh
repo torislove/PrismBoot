@@ -45,7 +45,7 @@ if old and old != "$sha" and old not in legacy:
     legacy.append(old)
 m.update({
     "name": "PrismBoot",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "target": "x86_64-uefi",
     "sha256": "$sha",
     "size_bytes": $size_bytes,

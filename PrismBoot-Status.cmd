@@ -1,6 +1,12 @@
 @echo off
 setlocal
-title PrismBoot - Windows Status
+title PrismBoot - Windows Companion
+if exist "%~dp0PrismBoot-App.ps1" (
+  if not "%~1"=="-cli" (
+    start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0PrismBoot-App.ps1"
+    exit /b 0
+  )
+)
 :home
 cls
 echo    PRISMBOOT     /     Open-Source Multi-Boot Companion (Apache-2.0)

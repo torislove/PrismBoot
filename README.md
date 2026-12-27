@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Made%20with%20%E2%99%A5%20in-India-ff9933?style=for-the-badge&labelColor=138808" alt="Made with love in India">
   <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-38bdf8?style=for-the-badge" alt="Dual Licensed MIT OR Apache-2.0">
   <img src="https://img.shields.io/badge/Status-Experimental-f59e0b?style=for-the-badge" alt="Experimental">
-  <img src="https://img.shields.io/badge/UEFI-916%20KB-6366f1?style=for-the-badge" alt="916 KB UEFI">
+  <img src="https://img.shields.io/badge/UEFI-Adaptive%2060Hz%20HiDPI-6366f1?style=for-the-badge" alt="Adaptive 60Hz HiDPI UEFI">
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <img src="docs/app-home.png" width="76%" alt="PrismBoot Beginner-Friendly Liquid-Glass Desktop Home App">
 </p>
 
-**Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Linux & Windows · Adaptive 60 Hz UEFI (`925 KB`)**
+**Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Windows + 20 Linux distros · `PrismCapsule` · HiDPI 60 Hz UEFI**
 
 > **Experimental Software — Strict "AS IS" Policy:** PrismBoot is provided **AS IS with NO WARRANTY and NO LIABILITY**. Read [DISCLAIMER.md](DISCLAIMER.md) before changing boot settings, test in a VM first, and always keep backups and offline BitLocker/LUKS recovery keys.
 

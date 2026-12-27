@@ -78,8 +78,8 @@ else
   mkdir -p "$APP_DIR"
   for item in \
     README.md LICENSE LICENSE-MIT DISCLAIMER.md CONTRIBUTING.md SECURITY.md \
-    index.html app.html app.js live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py direct.py \
-    install.sh install-windows.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
+    index.html app.html app.js live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py prism_capsule.py direct.py \
+    install.sh install-windows.ps1 PrismBoot-App.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
     help.grub maintenance.grub power.grub trial.grub \
     assets docs firmware theme tests systemd; do
     [[ -e "$SRC/$item" ]] && cp -a "$SRC/$item" "$APP_DIR/"

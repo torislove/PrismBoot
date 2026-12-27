@@ -13,7 +13,7 @@ OUT = HERE / "target"
 REPO = HERE.parent
 
 BACKDROP_W, BACKDROP_H = 384, 216
-ICON_SIZE = 104
+ICON_SIZE = 160
 
 FONT_REG_CANDIDATES = [
     Path("/usr/share/fonts/truetype/lato/Lato-Regular.ttf"),
@@ -199,17 +199,17 @@ def generate_font_header_fallback(dst: Path) -> None:
 
 
 def add_icon_drop_shadow(im: Image.Image) -> Image.Image:
-    """Composite subtle 3D drop shadow under icon inside same canvas."""
+    """Composite crisp 3D drop shadow under a large, bold icon fill."""
     w, h = im.size
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    inner = im.resize((int(w * 0.84), int(h * 0.84)), Image.Resampling.LANCZOS)
+    inner = im.resize((int(w * 0.90), int(h * 0.90)), Image.Resampling.LANCZOS)
     px = (w - inner.width) // 2
-    py = int((h - inner.height) * 0.34)
+    py = int((h - inner.height) * 0.30)
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     alpha = inner.split()[3]
-    black = Image.new("RGBA", inner.size, (3, 7, 22, 155))
-    shadow.paste(black, (px, py + int(h * 0.08)), alpha)
-    shadow = shadow.filter(ImageFilter.GaussianBlur(int(h * 0.055)))
+    black = Image.new("RGBA", inner.size, (3, 7, 22, 165))
+    shadow.paste(black, (px, py + int(h * 0.06)), alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(int(h * 0.042)))
     canvas = Image.alpha_composite(canvas, shadow)
     canvas.paste(inner, (px, py), inner)
     return canvas

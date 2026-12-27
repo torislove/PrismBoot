@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PrismBoot — Real Bootloader Controls</title>
+<title>PrismBoot — Simple Multi-Boot App</title>
 <style>
 *{box-sizing:border-box}
 :root{
   --bg:#050918;
-  --glass:rgba(16,28,58,.62);
-  --glass-hi:rgba(28,48,92,.72);
-  --border:rgba(190,224,255,.26);
+  --glass:rgba(16,28,58,.68);
+  --glass-hi:rgba(28,48,96,.78);
+  --border:rgba(190,224,255,.28);
   --text:#f2f8ff;
   --muted:#b4cbe6;
 }
@@ -22,14 +22,14 @@ body{
 body:before,body:after{
   content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;
   background:
-    radial-gradient(ellipse 32% 38% at 18% 28%,rgba(66,54,198,.44),transparent),
-    radial-gradient(ellipse 30% 34% at 84% 20%,rgba(14,132,204,.38),transparent),
-    radial-gradient(ellipse 36% 32% at 58% 82%,rgba(168,58,136,.32),transparent);
+    radial-gradient(ellipse 32% 38% at 18% 28%,rgba(66,54,198,.46),transparent),
+    radial-gradient(ellipse 30% 34% at 84% 20%,rgba(14,132,204,.40),transparent),
+    radial-gradient(ellipse 36% 32% at 58% 82%,rgba(168,58,136,.34),transparent);
   animation:drift 16s ease-in-out infinite alternate;
 }
 body:after{
   inset:32% -20% auto;height:28vh;transform:rotate(-11deg);border-radius:50%;
-  background:linear-gradient(180deg,rgba(140,238,255,.22),transparent 35%,rgba(160,104,255,.18) 70%,transparent);
+  background:linear-gradient(180deg,rgba(140,238,255,.24),transparent 35%,rgba(160,104,255,.20) 70%,transparent);
   filter:blur(26px);animation:none;
 }
 @keyframes drift{to{transform:translate(2%,3%) rotate(4deg)}}
@@ -37,23 +37,23 @@ body:after{
 @keyframes tri{to{background-position:200% 0}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important}}
 
-.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 38px}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 20px 38px}
 header.top{
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
   padding:14px 20px;border-radius:20px;
-  background:var(--glass);backdrop-filter:blur(24px) saturate(160%);
+  background:var(--glass);backdrop-filter:blur(24px) saturate(165%);
   border:1px solid var(--border);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 18px 40px rgba(0,0,0,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 18px 42px rgba(0,0,0,.38);
 }
-.brand{display:flex;align-items:center;gap:12px}
-.brand img{width:40px;height:40px;filter:drop-shadow(0 0 12px rgba(108,230,255,.45))}
-.brand h1{margin:0;font-size:21px;font-weight:700}
+.brand{display:flex;align-items:center;gap:13px}
+.brand img{width:44px;height:44px;filter:drop-shadow(0 0 14px rgba(108,230,255,.55))}
+.brand h1{margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em}
 .brand small{display:block;color:var(--muted);font-size:12px}
 .top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 .pill-india{
   display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
-  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.24);
   font-size:12.5px;color:#edf5ff;position:relative;overflow:hidden;
 }
 .pill-india:before{
@@ -64,72 +64,69 @@ header.top{
 .flag{display:inline-block;width:18px;height:12px;border-radius:2px;flex-shrink:0;background:linear-gradient(180deg,#ff9933 33.3%,#fff 33.3% 66.6%,#138808 66.6%)}
 .heart{display:inline-block;color:#ff6b81;animation:pulse 1.5s ease-in-out infinite}
 
+/* Hero status */
 .hero{
-  margin-top:20px;padding:22px 24px;border-radius:24px;
-  background:linear-gradient(145deg,rgba(24,42,84,.72),rgba(12,22,48,.66));
-  backdrop-filter:blur(26px) saturate(165%);
-  border:1px solid rgba(170,220,255,.3);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 24px 55px rgba(0,0,0,.42);
+  margin-top:20px;padding:24px;border-radius:24px;
+  background:linear-gradient(145deg,rgba(24,44,88,.76),rgba(12,22,50,.72));
+  backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid rgba(170,222,255,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 26px 58px rgba(0,0,0,.44);
 }
 .hero-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
-.hero h2{margin:0 0 4px;font-size:23px;font-weight:700}
+.hero h2{margin:0 0 4px;font-size:24px;font-weight:750}
 .hero p{margin:0;color:var(--muted);font-size:14.5px}
-.os-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+.os-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px}
 .os-chip{
-  display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);min-width:190px;flex:1;
+  display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:18px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);min-width:210px;flex:1;
 }
-.os-chip.first{background:rgba(16,185,129,.14);border-color:rgba(52,211,153,.55)}
-.os-chip img{width:42px;height:42px;border-radius:11px;box-shadow:0 8px 16px rgba(0,0,0,.35)}
-.os-chip b{display:block;font-size:16px}
-.os-chip span{font-size:12px;color:var(--muted)}
-.stats-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.stat-pill{padding:5px 12px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#dceaff}
-.stat-pill.good{border-color:rgba(52,211,153,.5);background:rgba(16,185,129,.14);color:#bbf7d0}
-.stat-pill.warn{border-color:rgba(251,191,36,.55);background:rgba(245,158,11,.16);color:#fde68a}
+.os-chip.first{background:rgba(16,185,129,.16);border-color:rgba(52,211,153,.62);box-shadow:0 0 26px rgba(16,185,129,.18)}
+.os-chip img{width:54px;height:54px;border-radius:14px;box-shadow:0 10px 20px rgba(0,0,0,.4)}
+.os-chip b{display:block;font-size:17px}
+.os-chip span{font-size:12.5px;color:var(--muted)}
+.stats-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.stat-pill{padding:5px 12px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#dceaff}
+.stat-pill.good{border-color:rgba(52,211,153,.52);background:rgba(16,185,129,.15);color:#bbf7d0}
+.stat-pill.warn{border-color:rgba(251,191,36,.58);background:rgba(245,158,11,.17);color:#fde68a}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:22px}
+/* Clean 2x2 Flagship Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;margin-top:22px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 .card{
-  display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:22px;
-  background:var(--glass);backdrop-filter:blur(22px) saturate(155%);
+  display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:24px;
+  background:var(--glass);backdrop-filter:blur(24px) saturate(160%);
   border:1px solid var(--border);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 18px 40px rgba(0,0,0,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 20px 44px rgba(0,0,0,.35);
   transition:transform .18s,border-color .18s,background .18s;
 }
-.card:hover{transform:translateY(-3px);background:var(--glass-hi);border-color:rgba(165,228,255,.55)}
-.card.featured{border-color:rgba(108,230,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 32px rgba(56,189,248,.16)}
+.card:hover{transform:translateY(-3px);background:var(--glass-hi);border-color:rgba(165,228,255,.6)}
+.card.featured{border-color:rgba(108,230,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 34px rgba(56,189,248,.18)}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ico{
-  width:46px;height:46px;border-radius:14px;flex-shrink:0;display:grid;place-items:center;
+  width:52px;height:52px;border-radius:16px;flex-shrink:0;display:grid;place-items:center;
   background:linear-gradient(145deg,var(--c1,#38bdf8),var(--c2,#2563eb));
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 10px 22px rgba(0,0,0,.35);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 10px 24px rgba(0,0,0,.38);
 }
-.ico svg{width:23px;height:23px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
-.b-real{background:rgba(56,189,248,.2);color:#bae6fd;border:1px solid rgba(125,211,252,.5)}
-.b-safe{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
-.b-undo{background:rgba(251,113,133,.16);color:#fecdd3;border:1px solid rgba(251,113,133,.4)}
-.card h4{margin:0;font-size:17px;font-weight:700}
-.card p{margin:0;color:#d2e4fa;font-size:14px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.ico svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.badge{padding:5px 11px;border-radius:999px;font-size:11px;font-weight:750;letter-spacing:.03em;white-space:nowrap}
+.b-real{background:rgba(56,189,248,.22);color:#bae6fd;border:1px solid rgba(125,211,252,.55)}
+.b-safe{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(52,211,153,.45)}
+.b-undo{background:rgba(251,113,133,.18);color:#fecdd3;border:1px solid rgba(251,113,133,.45)}
+.card h4{margin:0;font-size:19px;font-weight:750}
+.card p{margin:0;color:#d2e4fa;font-size:14.2px}
+.btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:auto;padding-top:4px}
 button,.btn-link{
-  appearance:none;border:1px solid rgba(255,255,255,.26);cursor:pointer;
-  background:rgba(255,255,255,.10);color:#f4f9ff;text-decoration:none;
-  font:600 13px/1 system-ui,sans-serif;padding:10px 14px;border-radius:12px;
+  appearance:none;border:1px solid rgba(255,255,255,.28);cursor:pointer;
+  background:rgba(255,255,255,.11);color:#f4f9ff;text-decoration:none;
+  font:600 13.5px/1 system-ui,sans-serif;padding:11px 15px;border-radius:13px;
   transition:transform .14s,background .14s,border-color .14s;display:inline-flex;align-items:center;gap:6px;
 }
-button:hover,.btn-link:hover{background:rgba(255,255,255,.2);border-color:rgba(200,235,255,.65);transform:translateY(-1px)}
-button.primary{background:linear-gradient(135deg,#67e8f9,#38bdf8);color:#06213c;border-color:rgba(255,255,255,.72);box-shadow:0 6px 18px rgba(56,189,248,.3)}
-button.danger{background:rgba(244,63,94,.2);border-color:rgba(251,113,133,.55);color:#ffe4e6}
+button:hover,.btn-link:hover{background:rgba(255,255,255,.22);border-color:rgba(200,235,255,.7);transform:translateY(-1px)}
+button.primary{background:linear-gradient(135deg,#67e8f9,#38bdf8);color:#06213c;border-color:rgba(255,255,255,.8);box-shadow:0 6px 18px rgba(56,189,248,.34)}
+button.danger{background:rgba(244,63,94,.22);border-color:rgba(251,113,133,.6);color:#ffe4e6}
 button:disabled{opacity:.5;cursor:wait}
 
-#toast{
-  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
-  padding:12px 20px;border-radius:14px;font-weight:600;font-size:14px;
-  background:rgba(12,24,52,.95);border:1px solid rgba(125,211,252,.55);
-  box-shadow:0 16px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;
-  transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center;
-}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);padding:12px 20px;border-radius:14px;font-weight:600;font-size:14px;background:rgba(12,24,52,.95);border:1px solid rgba(125,211,252,.55);box-shadow:0 16px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.err{border-color:rgba(251,113,133,.75);color:#fecdd3}
 
@@ -141,8 +138,8 @@ button:disabled{opacity:.5;cursor:wait}
 #modal pre{margin:0;padding:18px 20px;overflow:auto;flex:1;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dbeafe;white-space:pre-wrap}
 
 footer.app-foot{
-  margin-top:28px;padding:16px 20px;border-radius:20px;text-align:center;
-  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+  margin-top:26px;padding:16px 20px;border-radius:20px;text-align:center;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);
   color:var(--muted);font-size:13px;line-height:1.7;
 }
 footer.app-foot a{color:#9be7ff;text-decoration:none}
@@ -155,8 +152,8 @@ footer.app-foot a{color:#9be7ff;text-decoration:none}
     <div class="brand">
       <img src="/assets/prism.svg" alt="PrismBoot logo">
       <div>
-        <h1>PrismBoot</h1>
-        <small>Real Dual-Boot Controls · No Fake Demos · MIT / Apache-2.0</small>
+        <h1>PrismBoot v0.4</h1>
+        <small>Adaptive 60 Hz Bootloader · PrismCapsule Continuity · MIT / Apache-2.0</small>
       </div>
     </div>
     <div class="top-right">
@@ -168,8 +165,8 @@ footer.app-foot a{color:#9be7ff;text-decoration:none}
   <section class="hero" aria-live="polite">
     <div class="hero-head">
       <div>
-        <h2 id="hero-title">Checking real boot order…</h2>
-        <p id="hero-sub">Inspecting your real UEFI firmware and GRUB settings.</p>
+        <h2 id="hero-title">Checking your real boot setup…</h2>
+        <p id="hero-sub">Inspecting UEFI boot order, Prism.efi version, clock sync, and PrismCapsule.</p>
       </div>
       <span class="badge b-real" id="hero-badge">CHECKING</span>
     </div>
@@ -178,7 +175,7 @@ footer.app-foot a{color:#9be7ff;text-decoration:none}
   </section>
 
   <div class="grid">
-    <!-- 1. REAL 3D Glass Bootloader -->
+    <!-- 1. Bootloader -->
     <article class="card featured">
       <div class="card-top">
         <div class="ico" style="--c1:#38bdf8;--c2:#2563eb">
@@ -186,98 +183,66 @@ footer.app-foot a{color:#9be7ff;text-decoration:none}
         </div>
         <span class="badge b-real">REAL BOOTLOADER</span>
       </div>
-      <h4>1. Show PrismBoot 3D on Startup</h4>
-      <p>Installs the real <b>v0.3 adaptive 60 Hz</b> 3D Liquid-Glass <code>Prism.efi</code>, puts it <b>FIRST</b> in UEFI, and hides the duplicate Linux GRUB menu (hold <code>Shift</code> for recovery GRUB).</p>
+      <h4>1. 3D Glass Bootloader</h4>
+      <p>Installs the bold HiDPI <b>Prism.efi v0.4</b> (adaptive 60/30/20 Hz, huge crisp icons), sets it <b>FIRST</b> in UEFI, and hides the duplicate Linux GRUB menu (hold <code>Shift</code> for recovery).</p>
       <div class="btns">
-        <button class="primary" data-act="efi-enable">Make PrismBoot Default</button>
-        <button data-act="efi-trial">Try Once Next Reboot</button>
-        <button data-act="efi-update">Update EFI Only</button>
+        <button class="primary" data-act="efi-enable">Make Default</button>
+        <button data-act="efi-trial">Try Once</button>
+        <button class="danger" data-act="restore-grub">Restore Stock GRUB</button>
       </div>
     </article>
 
-    <!-- 2. REAL GRUB Glass Theme -->
+    <!-- 2. Switch OS & PrismCapsule Continuity -->
+    <article class="card">
+      <div class="card-top">
+        <div class="ico" style="--c1:#34d399;--c2:#059669">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </div>
+        <span class="badge b-safe">ZERO SECRETS</span>
+      </div>
+      <h4>2. Switch OS &amp; Save Workspace</h4>
+      <p>Switch cleanly to Windows or Linux once via UEFI <code>BootNext</code>, and hand off safe links/notes via <b>PrismCapsule</b> (never copies passwords or cookies!).</p>
+      <div class="btns">
+        <button class="primary" data-act="once-win">Restart → Windows</button>
+        <button data-act="once-lin">Restart → Linux</button>
+        <button data-act="capsule-save">Save Workspace</button>
+        <button data-act="capsule-show">View Capsule</button>
+      </div>
+    </article>
+
+    <!-- 3. Look & Session Fixes -->
     <article class="card">
       <div class="card-top">
         <div class="ico" style="--c1:#2dd4bf;--c2:#0d9488">
-          <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7H17c3 0 5-2.2 5-5 0-4.9-4.5-9.4-10-9.4Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
         </div>
-        <span class="badge b-real">REAL GRUB THEME</span>
+        <span class="badge b-safe">STOP SIGN-OUTS</span>
       </div>
-      <h4>2. Style Your GRUB Menu</h4>
-      <p>Enables graphics mode (<code>gfxterm</code>), shows the menu until you choose, and installs the glass theme with 23 icons and crisp fonts — verified in <code>grub.cfg</code>.</p>
+      <h4>3. Look, Clock &amp; Wi-Fi/BT Fixes</h4>
+      <p>Fix UTC clock drift (stops random OAuth/app logouts!), reconnect Wi-Fi &amp; trusted Bluetooth after login, or style your fallback GRUB menu.</p>
       <div class="btns">
-        <button class="primary" data-act="theme-default">Standard Glass</button>
-        <button data-act="theme-4k">4K</button>
-        <button data-act="theme-compact">Compact</button>
+        <button class="primary" data-act="clock-utc">Fix Clock (UTC)</button>
+        <button data-act="reconnect-run">Reconnect Wi-Fi/BT</button>
+        <button data-act="reconnect-enable">Auto After Login</button>
+        <button data-act="theme-default">GRUB Glass</button>
         <button data-act="theme-hc">High Contrast</button>
-        <button data-act="theme-restore">Remove Theme</button>
       </div>
     </article>
 
-    <!-- 3. One-Time OS Reboot Target -->
+    <!-- 4. Other OS, Updates & Support -->
     <article class="card">
       <div class="card-top">
-        <div class="ico" style="--c1:#fb923c;--c2:#ea580c">
-          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-        </div>
-        <span class="badge b-real">ONE-TIME BOOT</span>
-      </div>
-      <h4>3. Restart Into Other OS Once</h4>
-      <p>Uses real UEFI <code>BootNext</code> so your very next restart opens Windows or Linux once, then returns to your normal default automatically.</p>
-      <div class="btns">
-        <button class="primary" data-act="once-win">Windows Next Reboot</button>
-        <button data-act="once-lin">Linux Next Reboot</button>
-      </div>
-    </article>
-
-    <!-- 4. Wi-Fi & Bluetooth Auto-Reconnect -->
-    <article class="card">
-      <div class="card-top">
-        <div class="ico" style="--c1:#60a5fa;--c2:#4f46e5">
-          <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
-        </div>
-        <span class="badge b-safe">AUTO AFTER LOGIN</span>
-      </div>
-      <h4>4. Wi-Fi &amp; Bluetooth Fix</h4>
-      <p>Reconnects your saved Wi-Fi and trusted Bluetooth headphones/speakers automatically right after you log in.</p>
-      <div class="btns">
-        <button class="primary" data-act="reconnect-run">Reconnect Now</button>
-        <button data-act="reconnect-enable">Enable Auto</button>
-        <button data-act="reconnect-disable">Disable</button>
-      </div>
-    </article>
-
-    <!-- 5. Undo / Restore -->
-    <article class="card">
-      <div class="card-top">
-        <div class="ico" style="--c1:#fb7185;--c2:#e11d48">
-          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        </div>
-        <span class="badge b-undo">SAFE RESET</span>
-      </div>
-      <h4>5. Go Back to Normal GRUB</h4>
-      <p>Removes PrismBoot from first place in UEFI boot order and clears overrides. Windows and Linux are never deleted.</p>
-      <div class="btns">
-        <button class="danger" data-act="restore-grub">Restore Stock GRUB</button>
-        <button data-act="timeout-wait">Set GRUB Wait (-1)</button>
-      </div>
-    </article>
-
-    <!-- 6. Health, Guide & Support -->
-    <article class="card">
-      <div class="card-top">
-        <div class="ico" style="--c1:#fbbf24;--c2:#d97706">
+        <div class="ico" style="--c1:#fbbf24;--c2:#ea580c">
           <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         </div>
-        <span class="badge b-safe">INFO &amp; SUPPORT</span>
+        <span class="badge b-safe">CROSS-OS &amp; FREE</span>
       </div>
-      <h4>6. Guide &amp; Support</h4>
-      <p>Read the plain-English guide, save a clean health report, or support development via Razorpay on scraper.co.in.</p>
+      <h4>4. Windows App, Updates &amp; Support</h4>
+      <p>Detected Windows? Install the matching <b>native PrismBoot Windows GUI</b> there too, check GitHub updates, or support via Razorpay.</p>
       <div class="btns">
-        <button class="primary" data-act="show-guide">Simple Guide</button>
+        <button class="primary" data-act="windows-guide">Install on Windows</button>
         <button data-act="check-update">Check Updates</button>
-        <button data-act="clock-utc">Fix Clock (UTC)</button>
-        <a class="btn-link" href="/diagnostics" download="prismboot-diagnostics.json">Health Report</a>
+        <button data-act="show-guide">Simple Guide</button>
         <a class="btn-link" href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Razorpay</a>
         <a class="btn-link" href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a>
       </div>
@@ -294,8 +259,8 @@ footer.app-foot a{color:#9be7ff;text-decoration:none}
       <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a>
     </div>
     <div class="disclaimer">
-      Dual-licensed <strong>MIT OR Apache-2.0</strong> — free for anyone to use, modify, and share.
-      <strong>Strict AS-IS Policy:</strong> Experimental boot software with NO WARRANTY and NO LIABILITY. Keep backups &amp; offline recovery keys.
+      Zero passwords, cookies, or keys are ever copied or uploaded.
+      Dual-licensed <strong>MIT OR Apache-2.0</strong> · Strict <strong>AS-IS Experimental</strong> policy (no warranty, no liability).
     </div>
   </footer>
 </div>

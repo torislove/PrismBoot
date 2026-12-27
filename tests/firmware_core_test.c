@@ -69,14 +69,14 @@ int main(int argc, char **argv) {
     /* 3. Verify PRZ1 decompression on real firmware/target/art.pak + rendering */
     uint32_t plen = 0;
     uint8_t *pak = read_all(argv[2], &plen);
-    assert(plen > 16 && plen < 1024 * 1024);
+    assert(plen > 16 && plen < 2 * 1024 * 1024);
     assert(pak[0] == 'P' && pak[1] == 'R' && pak[2] == 'M' && pak[3] == 'A');
     uint16_t bw = (uint16_t)(pak[4] | (pak[5] << 8));
     uint16_t bh = (uint16_t)(pak[6] | (pak[7] << 8));
     uint16_t isz = (uint16_t)(pak[8] | (pak[9] << 8));
     uint16_t icnt = (uint16_t)(pak[10] | (pak[11] << 8));
     uint32_t blen = prz1_u32(pak + 12);
-    assert(bw == 384 && bh == 216 && isz == 104 && icnt >= 15);
+    assert(bw == 384 && bh == 216 && isz == 160 && icnt >= 15);
 
     uint32_t bg_cap = (uint32_t)bw * bh * 3;
     uint8_t *bg_rgb = (uint8_t *)malloc(bg_cap);
