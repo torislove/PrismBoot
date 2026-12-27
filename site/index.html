@@ -111,16 +111,37 @@ footer a{color:#9be7ff;text-decoration:none;font-weight:600}
     <figure><img src="app-home.png" alt="PrismBoot native desktop app home screen"><figcaption>Native Linux &amp; Windows Apps (Zero Browser Lock)</figcaption></figure>
   </section>
 
+  <!-- Direct 1-click download bar right below the photos -->
+  <section class="card" style="margin-top:20px;text-align:center;border-color:rgba(125,211,252,.55)">
+    <h2 style="margin:0 0 8px">Direct Downloads — Latest Release (v0.6.1)</h2>
+    <p style="margin:0 auto 16px;max-width:720px">Download the native Windows app, Linux app, or standalone UEFI bootloader directly from GitHub. Verify downloads anytime with <code>SHA256SUMS.txt</code>.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1-windows.zip">Download Windows App (.zip)</a>
+      <a class="btn saffron" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1.tar.gz">Download Linux App (.tar.gz)</a>
+      <a class="btn" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/Prism.efi">Download Prism.efi (UEFI)</a>
+      <a class="btn" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/SHA256SUMS.txt">SHA256SUMS.txt</a>
+      <a class="btn" href="https://github.com/torislove/PrismBoot/releases/latest">All GitHub Releases</a>
+    </div>
+  </section>
+
   <section id="install" class="grid">
     <article class="card">
       <h2>Linux One-Line Install</h2>
       <p>Ubuntu, Debian, Fedora, Arch, Linux Mint, openSUSE, Pop!_OS, Manjaro, NixOS, Rocky, AlmaLinux, Gentoo &amp; more (no root required):</p>
-      <pre>curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash</pre>
+      <pre id="cmd-linux">curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash</pre>
+      <div class="cta" style="justify-content:flex-start;margin-top:10px">
+        <button class="btn primary" style="cursor:pointer" onclick="copyCmd('cmd-linux',this)">Copy Linux Command</button>
+        <a class="btn" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1.tar.gz">Download .tar.gz</a>
+      </div>
     </article>
     <article class="card">
       <h2>Windows One-Line Install</h2>
       <p>Windows 10 &amp; 11 PowerShell — installs the native WPF app with SHA-256 verification and zero admin needed for install:</p>
-      <pre>irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex</pre>
+      <pre id="cmd-win">irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex</pre>
+      <div class="cta" style="justify-content:flex-start;margin-top:10px">
+        <button class="btn saffron" style="cursor:pointer" onclick="copyCmd('cmd-win',this)">Copy Windows Command</button>
+        <a class="btn" href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1-windows.zip">Download .zip</a>
+      </div>
     </article>
   </section>
 
@@ -152,5 +173,16 @@ footer a{color:#9be7ff;text-decoration:none;font-weight:600}
     Dual-licensed <strong>MIT OR Apache-2.0</strong> · Strict <strong>AS-IS Experimental</strong> policy (no warranty, no liability). Always keep backups and recovery keys.
   </footer>
 </div>
+<script>
+function copyCmd(id,btn){
+  var el=document.getElementById(id);
+  if(!el||!navigator.clipboard)return;
+  navigator.clipboard.writeText(el.textContent.trim()).then(function(){
+    var old=btn.textContent;
+    btn.textContent='Copied!';
+    setTimeout(function(){btn.textContent=old;},1800);
+  });
+}
+</script>
 </body>
 </html>

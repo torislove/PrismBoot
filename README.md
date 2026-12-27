@@ -20,6 +20,28 @@
   <img src="docs/app-home.png" width="76%" alt="PrismBoot Beginner-Friendly Liquid-Glass Desktop Home App">
 </p>
 
+<h2 align="center">⬇️ Direct Downloads &amp; Easy Install</h2>
+
+<p align="center">
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1-windows.zip"><img src="https://img.shields.io/badge/Download-Windows%20App%20(.zip)-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows App"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1.tar.gz"><img src="https://img.shields.io/badge/Download-Linux%20App%20(.tar.gz)-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Download Linux App"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/Prism.efi"><img src="https://img.shields.io/badge/Download-Prism.efi%20(UEFI)-38bdf8?style=for-the-badge" alt="Download Prism.efi"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/download/v0.6.1/SHA256SUMS.txt"><img src="https://img.shields.io/badge/Verify-SHA256SUMS.txt-10b981?style=for-the-badge" alt="SHA256 Checksums"></a>
+  <a href="https://github.com/torislove/PrismBoot/releases/latest"><img src="https://img.shields.io/badge/All%20Releases-GitHub-181717?style=for-the-badge&logo=github" alt="All Releases on GitHub"></a>
+</p>
+
+| Platform | Direct Download | One-Line Easy Install |
+|---|---|---|
+| **Windows 10 / 11** *(Native WPF App)* | [prismboot-0.6.1-windows.zip](https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1-windows.zip) | Open PowerShell &amp; paste: `irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 \| iex` |
+| **Linux (All Distros)** *(Native GTK3/WebKit2)* | [prismboot-0.6.1.tar.gz](https://github.com/torislove/PrismBoot/releases/download/v0.6.1/prismboot-0.6.1.tar.gz) | Open Terminal &amp; paste: `curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh \| bash` |
+| **UEFI Bootloader** *(60 Hz Liquid-Glass)* | [Prism.efi (1.7 MB)](https://github.com/torislove/PrismBoot/releases/download/v0.6.1/Prism.efi) | Installed automatically from the Linux App (**Make Default** button) — or verify against [SHA256SUMS.txt](https://github.com/torislove/PrismBoot/releases/download/v0.6.1/SHA256SUMS.txt) |
+
+> **Zero-command option on Windows:** Download `prismboot-0.6.1-windows.zip`, extract it, and double-click **`PrismBoot-Status.cmd`** — it launches the native Windows GUI (or offers to install from GitHub automatically).
+>
+> **Linux auto-reconnect option (Wi-Fi &amp; trusted Bluetooth):** `curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash -s -- --with-reconnect`
+>
+> **Website:** [torislove.github.io/PrismBoot](https://torislove.github.io/PrismBoot/) · **Developer:** Kadiyala Manoj ([scraper.co.in](https://scraper.co.in)) · **Support:** [Razorpay](https://scraper.co.in/pricing/)
+
 **Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Windows + 20 Linux distros · `PrismCapsule` · HiDPI 60 Hz UEFI**
 
 > **Experimental Software — Strict "AS IS" Policy:** PrismBoot is provided **AS IS with NO WARRANTY and NO LIABILITY**. Read [DISCLAIMER.md](DISCLAIMER.md) before changing boot settings, test in a VM first, and always keep backups and offline BitLocker/LUKS recovery keys.
