@@ -226,6 +226,109 @@ static EFI_STATUS reboot_to_firmware(void) {
     return EFI_SUCCESS;
 }
 
+static void play_launch_transition(
+    EFI_GRAPHICS_OUTPUT_PROTOCOL *g, uint8_t *fb, uint32_t fw, uint32_t fh,
+    const PrismAAFont *f_title, const PrismAAFont *f_ui,
+    const BootEntry *e, int theme_id, int reduced_motion, int high_contrast
+) {
+    if (!g || !fb || !e || e->kind != ENTRY_EFI_LOADER || reduced_motion || high_contrast) return;
+    int32_t cx = (int32_t)(fw / 2);
+    int32_t cy = (int32_t)(fh / 2) - 42;
+    char msg[80]; msg[0] = '\0';
+    append_str(msg, sizeof(msg), "Starting ");
+    append_str(msg, sizeof(msg), e->label);
+    append_str(msg, sizeof(msg), "...");
+    int32_t msg_w = prism_aa_width(f_title, msg);
+
+    const char *sub = "Made with love in India  |  Kadiyala Manoj  |  scraper.co.in";
+    int32_t sub_w = prism_aa_width(f_ui, sub);
+
+    int32_t bar_w = (int32_t)(fw * 32 / 100);
+    if (bar_w < 260) bar_w = 260;
+    if (bar_w > 460) bar_w = 460;
+    int32_t bar_h = (theme_id == PRISM_THEME_GLYPH) ? 10 : 6;
+    int32_t bar_x = ((int32_t)fw - bar_w) / 2;
+    int32_t bar_y = cy + 162;
+
+    uint8_t br = (theme_id == PRISM_THEME_GLYPH) ? 8 : ((theme_id == PRISM_THEME_CUPERTINO) ? 11 : 5);
+    uint8_t bg = (theme_id == PRISM_THEME_GLYPH) ? 8 : ((theme_id == PRISM_THEME_CUPERTINO) ? 17 : 9);
+    uint8_t bb = (theme_id == PRISM_THEME_GLYPH) ? 10 : ((theme_id == PRISM_THEME_CUPERTINO) ? 34 : 24);
+
+    const int frames = 16;
+    for (int f = 0; f <= frames; f++) {
+        /* Smooth ease-out progress 0..1000 */
+        int32_t t = (f * 1000) / frames;
+        int32_t inv = 1000 - t;
+        int32_t ease = 1000 - (inv * inv) / 1000;
+
+        /* Deep clean obsidian splash canvas */
+        for (uint32_t i = 0; i < fw * fh; i++) {
+            fb[i * 4 + 0] = bb; fb[i * 4 + 1] = bg; fb[i * 4 + 2] = br; fb[i * 4 + 3] = 255;
+        }
+        if (theme_id == PRISM_THEME_GLYPH) {
+            prism_draw_glyph_bar(fb, fw, fh, 0, 4, (ease * 800) / 1000);
+            prism_draw_glyph_bar(fb, fw, fh, (int32_t)fh - 4, 4, (1000 - (ease * 800) / 1000) % 1000);
+        } else {
+            prism_draw_tricolor_bar(fb, fw, fh, 0, 4, ease);
+            prism_draw_tricolor_bar(fb, fw, fh, (int32_t)fh - 4, 4, (ease + 500) % 1000);
+        }
+
+        /* Zooming & glowing PrismBoot triangle logo! */
+        int32_t logo_sz = 26 + (ease * 48) / 1000;
+        prism_draw_logo(fb, fw, fh, cx, cy, logo_sz);
+
+        uint8_t txt_a = (uint8_t)(ease * 255 / 1000);
+        prism_aa_draw(fb, fw, fh, f_title, cx - msg_w / 2, cy + 96, msg, 255, 255, 255, txt_a);
+
+        /* Progress track */
+        int32_t fill_w = (bar_w * ease) / 1000;
+        if (theme_id == PRISM_THEME_GLYPH) {
+            /* Chunky 8-bit Signal Red LED blocks */
+            int32_t seg = 16;
+            for (int32_t sx = 0; sx < bar_w; sx += seg) {
+                uint8_t sr = (sx < fill_w) ? 255 : 36;
+                uint8_t sg = (sx < fill_w) ? 42  : 36;
+                uint8_t sb = (sx < fill_w) ? 42  : 42;
+                for (int32_t dy = 0; dy < bar_h; dy++) {
+                    for (int32_t dx = 0; dx < seg - 3 && sx + dx < bar_w; dx++) {
+                        int32_t gx = bar_x + sx + dx, gy = bar_y + dy;
+                        if (gx >= 0 && gx < (int32_t)fw && gy >= 0 && gy < (int32_t)fh) {
+                            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                            dst[0] = sb; dst[1] = sg; dst[2] = sr; dst[3] = 255;
+                        }
+                    }
+                }
+            }
+        } else {
+            prism_draw_pill(fb, fw, fh, bar_x, bar_y, bar_w, bar_h, 255, 255, 255, 36, 255, 255, 255, 60);
+            if (fill_w > 6) {
+                for (int32_t dx = 0; dx < fill_w; dx++) {
+                    uint32_t pos = (uint32_t)dx * 2000U / (uint32_t)(bar_w > 0 ? bar_w : 1);
+                    uint8_t rr, gg, bb2;
+                    if (pos < 1000U) {
+                        rr = 255; gg = (uint8_t)(153 + (102 * pos) / 1000U); bb2 = (uint8_t)(51 + (204 * pos) / 1000U);
+                    } else {
+                        uint32_t u = pos - 1000U;
+                        rr = (uint8_t)(255 - (236 * u) / 1000U); gg = (uint8_t)(255 - (119 * u) / 1000U); bb2 = (uint8_t)(255 - (247 * u) / 1000U);
+                    }
+                    for (int32_t dy = 0; dy < bar_h; dy++) {
+                        int32_t gx = bar_x + dx, gy = bar_y + dy;
+                        if (gx >= 0 && gx < (int32_t)fw && gy >= 0 && gy < (int32_t)fh) {
+                            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                            dst[0] = bb2; dst[1] = gg; dst[2] = rr; dst[3] = 255;
+                        }
+                    }
+                }
+            }
+        }
+
+        prism_aa_draw(fb, fw, fh, f_ui, cx - sub_w / 2, (int32_t)fh - 36, sub, 198, 218, 244, (uint8_t)(ease * 210 / 1000));
+        g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, fh, fw * 4);
+        BS->Stall(26000); /* ~38 FPS smooth, ~420 ms total */
+    }
+    BS->Stall(120000);
+}
+
 static EFI_STATUS launch_entry(EFI_HANDLE self, const BootEntry *e) {
     if (e->kind == ENTRY_UEFI_SETUP) return reboot_to_firmware();
     if (e->kind == ENTRY_REBOOT) { RT->ResetSystem(EfiResetCold, EFI_SUCCESS, 0, NULL); return EFI_SUCCESS; }
@@ -511,25 +614,24 @@ static void bake_scene(
         prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, spy + 4, sp, 214, 240, 255, 255);
     }
 
-    const char *dock[] = {"Arrows", "Enter", "S Style", "H Help", "A About", "C Contrast", "M Motion", "T Text", "F UEFI", "R Reboot", "P Off", "Esc Exit"};
-    int32_t dock_n = 12, dgap = 8, total_dw = 0;
-    for (int i = 0; i < dock_n; i++) total_dw += prism_aa_width(f_ui, dock[i]) + 20;
-    total_dw += (dock_n - 1) * dgap;
-    int32_t dx = ((int32_t)fw - total_dw) / 2, dy = (int32_t)fh - 72;
-    for (int i = 0; i < dock_n; i++) {
-        int32_t pw = prism_aa_width(f_ui, dock[i]) + 20;
-        if (dx + pw > (int32_t)fw - 12) break;
-        prism_draw_pill(static_buf, fw, fh, dx, dy, pw, 30,
-                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 20 : ((theme_id == PRISM_THEME_CUPERTINO) ? 235 : 14)),
-                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 20 : ((theme_id == PRISM_THEME_CUPERTINO) ? 240 : 28)),
-                        high_contrast ? 18 : ((theme_id == PRISM_THEME_GLYPH) ? 24 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 58)),
-                        (theme_id == PRISM_THEME_CUPERTINO && !high_contrast) ? 62 : 178,
-                        high_contrast ? 255 : ((theme_id == PRISM_THEME_GLYPH) ? 92 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 135)),
-                        high_contrast ? 255 : ((theme_id == PRISM_THEME_GLYPH) ? 92 : ((theme_id == PRISM_THEME_CUPERTINO) ? 255 : 198)),
-                        high_contrast ? 0 : ((theme_id == PRISM_THEME_GLYPH) ? 98 : 255),
-                        (theme_id == PRISM_THEME_CUPERTINO && !high_contrast) ? 140 : 155);
-        prism_aa_draw(static_buf, fw, fh, f_ui, dx + 10, dy + 5, dock[i], 238, 244, 255, 255);
-        dx += pw + dgap;
+    /* Unified ultra-sleek Floating Glass Dock Bar (replaces 12 noisy bubbles!) */
+    const char *dock_txt = (theme_id == PRISM_THEME_GLYPH)
+        ? "ARROWS MOVE   |   ENTER START   |   S THEME   |   H HELP   |   A ABOUT   |   F UEFI   |   R REBOOT   |   P OFF   |   ESC"
+        : "Arrows Move   |   Enter Start   |   S Theme   |   H Help   |   A About   |   C Contrast   |   F UEFI   |   R Reboot   |   P Off";
+    int32_t dtw = prism_aa_width(f_ui, dock_txt) + 46;
+    if (dtw > (int32_t)fw - 28) dtw = (int32_t)fw - 28;
+    int32_t dx = ((int32_t)fw - dtw) / 2, dy = (int32_t)fh - 74;
+    if (theme_id == PRISM_THEME_GLYPH && !high_contrast) {
+        prism_draw_pill(static_buf, fw, fh, dx, dy, dtw, 34, 18, 18, 22, 232, 82, 82, 92, 225);
+        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, dock_txt)) / 2, dy + 8, dock_txt, 232, 232, 240, 255);
+    } else if (theme_id == PRISM_THEME_CUPERTINO && !high_contrast) {
+        prism_draw_pill(static_buf, fw, fh, dx, dy, dtw, 34, 24, 30, 48, 152, 240, 244, 255, 165);
+        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, dock_txt)) / 2, dy + 8, dock_txt, 242, 246, 255, 255);
+    } else {
+        prism_draw_pill(static_buf, fw, fh, dx, dy, dtw, 34,
+                        high_contrast ? 18 : 12, high_contrast ? 18 : 24, high_contrast ? 18 : 50, 178,
+                        high_contrast ? 255 : 150, high_contrast ? 255 : 210, high_contrast ? 0 : 255, 155);
+        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, dock_txt)) / 2, dy + 8, dock_txt, 236, 244, 255, 255);
     }
     draw_tricolor_credit(static_buf, fw, fh, f_ui);
     if (!high_contrast) {
@@ -760,7 +862,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 }
             } else {
                 st->ConOut->ClearScreen(st->ConOut);
-                Print(L"PRISMBOOT v0.7  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
+                Print(L"PRISMBOOT v0.9  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
                 if (status_banner) Print(L"%a\r\n", status_banner);
                 Print(L"\r\n");
                 for (uint32_t i = 0; i < entry_count; i++) {
@@ -792,6 +894,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                         uint32_t hit = L.start + i;
                         if (hit != selected) { selected = hit; full_bake = 1; }
                         if (ms.LeftButton) {
+                            play_launch_transition(g, fb, fw, fh, &f_title, &f_ui, &entries[selected], theme_id, reduced_motion, high_contrast);
                             EFI_STATUS lrc = launch_entry(self, &entries[selected]);
                             if (!EFI_ERROR(lrc)) return lrc;
                             status_banner = "Could not start selected system";
@@ -811,6 +914,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                     countdown--;
                     full_bake = 1;
                     if (countdown == 0) {
+                        play_launch_transition(g, fb, fw, fh, &f_title, &f_ui, &entries[selected], theme_id, reduced_motion, high_contrast);
                         EFI_STATUS lrc = launch_entry(self, &entries[selected]);
                         if (!EFI_ERROR(lrc)) return lrc;
                         status_banner = "Could not start selected system";
@@ -891,6 +995,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
         } else if (key.UnicodeChar == 'p' || key.UnicodeChar == 'P') {
             RT->ResetSystem(EfiResetShutdown, EFI_SUCCESS, 0, NULL);
         } else if (key.UnicodeChar == 13) {
+            play_launch_transition(g, fb, fw, fh, &f_title, &f_ui, &entries[selected], theme_id, reduced_motion, high_contrast);
             EFI_STATUS lrc = launch_entry(self, &entries[selected]);
             if (!EFI_ERROR(lrc)) return lrc;
             status_banner = "Could not start selected system";

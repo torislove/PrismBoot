@@ -199,9 +199,9 @@ static inline void prism_draw_liquid_card_themed(
     }
 
     if (theme_id == 1 && !high_contrast) {
-        /* Cupertino (macOS-inspired): airy bright milky frosted glass with hairline pearl rim */
-        int32_t pad_x = 28, pad_t = 22, pad_b = 34;
-        int32_t sh_off_y = selected ? 14 : 8;
+        /* Cupertino Pro (macOS Sequoia Dark Studio): smoked translucent glass + whisper shadow + crystalline 1px rim */
+        int32_t pad_x = 30, pad_t = 24, pad_b = 38;
+        int32_t sh_off_y = selected ? 18 : 11;
         for (int32_t py = -pad_t; py < h + pad_b; py++) {
             int32_t gy = y + py; if (gy < 0 || gy >= (int32_t)fh) continue;
             for (int32_t px = -pad_x; px < w + pad_x; px++) {
@@ -210,14 +210,25 @@ static inline void prism_draw_liquid_card_themed(
                 int32_t iy = (py < radius) ? radius : ((py >= h - radius) ? (h - radius - 1) : py);
                 int32_t ex = px - ix, ey = py - iy;
                 if (ex * ex + ey * ey <= radius * radius) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                /* Soft ambient white halo on selected card */
+                if (selected) {
+                    int32_t ed2 = ex * ex + ey * ey;
+                    int32_t outer = radius + 22;
+                    if (ed2 < outer * outer) {
+                        int32_t norm = (outer * outer - ed2) * 255 / (outer * outer - radius * radius);
+                        uint8_t ga = (uint8_t)((norm * norm * 38) / (255 * 255));
+                        if (ga > 0) prism_blend_pixel(dst, 255, 244, 224, ga);
+                    }
+                }
                 int32_t sy = py - sh_off_y;
                 int32_t siy = (sy < radius) ? radius : ((sy >= h - radius) ? (h - radius - 1) : sy);
                 int32_t sdist2 = ex * ex + (sy - siy) * (sy - siy);
-                int32_t s_outer = radius + 22;
+                int32_t s_outer = radius + 28;
                 if (sdist2 < s_outer * s_outer) {
                     int32_t norm = (s_outer * s_outer - sdist2) * 255 / (s_outer * s_outer);
-                    uint8_t sa = (uint8_t)((norm * norm * (selected ? 88 : 54)) / (255 * 255));
-                    if (sa > 0) prism_blend_pixel(fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4, 24, 16, 12, sa);
+                    uint8_t sa = (uint8_t)((norm * norm * (selected ? 148 : 96)) / (255 * 255));
+                    if (sa > 0) prism_blend_pixel(dst, 14, 8, 6, sa);
                 }
             }
         }
@@ -228,10 +239,10 @@ static inline void prism_draw_liquid_card_themed(
                 uint8_t mask = prism_rounded_mask(px, py, w, h, radius);
                 if (mask == 0) continue;
                 uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
-                int32_t sx0 = gx - 14; if (sx0 < 0) sx0 = 0;
-                int32_t sx1 = gx + 14; if (sx1 >= (int32_t)fw) sx1 = (int32_t)fw - 1;
-                int32_t sy0 = gy - 14; if (sy0 < 0) sy0 = 0;
-                int32_t sy1 = gy + 14; if (sy1 >= (int32_t)fh) sy1 = (int32_t)fh - 1;
+                int32_t sx0 = gx - 16; if (sx0 < 0) sx0 = 0;
+                int32_t sx1 = gx + 16; if (sx1 >= (int32_t)fw) sx1 = (int32_t)fw - 1;
+                int32_t sy0 = gy - 16; if (sy0 < 0) sy0 = 0;
+                int32_t sy1 = gy + 16; if (sy1 >= (int32_t)fh) sy1 = (int32_t)fh - 1;
                 const uint8_t *p0 = bg_cache + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
                 const uint8_t *p1 = bg_cache + ((uint32_t)sy0 * fw + (uint32_t)sx0) * 4;
                 const uint8_t *p2 = bg_cache + ((uint32_t)sy0 * fw + (uint32_t)sx1) * 4;
@@ -240,10 +251,20 @@ static inline void prism_draw_liquid_card_themed(
                 uint32_t rb = (p0[0]*2 + p1[0] + p2[0] + p3[0] + p4[0]) / 6u;
                 uint32_t rg = (p0[1]*2 + p1[1] + p2[1] + p3[1] + p4[1]) / 6u;
                 uint32_t rr = (p0[2]*2 + p1[2] + p2[2] + p3[2] + p4[2]) / 6u;
-                uint32_t frost = selected ? 92u : 52u;
-                uint32_t mr = (rr * (255u - frost) + 245u * frost) / 255u;
-                uint32_t mg = (rg * (255u - frost) + 248u * frost) / 255u;
-                uint32_t mb = (rb * (255u - frost) + 255u * frost) / 255u;
+                /* Smoked dark obsidian-pearl frosted glass (ultra-premium macOS Dark Mode!) */
+                uint32_t smoke = selected ? 105u : 138u;
+                uint32_t mr = (rr * (255u - smoke) + 28u * smoke) / 255u;
+                uint32_t mg = (rg * (255u - smoke) + 32u * smoke) / 255u;
+                uint32_t mb = (rb * (255u - smoke) + 46u * smoke) / 255u;
+                /* Subtle luminous sheen across top 38% */
+                if (py < h * 38 / 100) {
+                    uint32_t gl = (uint32_t)(((h * 38 / 100) - py) * (selected ? 38 : 20) / (h * 38 / 100));
+                    mr += gl; mg += gl; mb += gl + 4;
+                }
+                if (mr > 255) mr = 255;
+                if (mg > 255) mg = 255;
+                if (mb > 255) mb = 255;
+                /* Crystalline hairline 1px/2px top-lit Apple specular rim */
                 int32_t dx = 0, dy = 0;
                 if (px < radius) dx = radius - px;
                 else if (px >= w - radius) dx = px - (w - radius - 1);
@@ -253,7 +274,10 @@ static inline void prism_draw_liquid_card_themed(
                 int border = (px < bw || px >= w - bw || py < bw || py >= h - bw ||
                               (dx > 0 && dy > 0 && dx * dx + dy * dy >= (radius - bw) * (radius - bw)));
                 if (border) {
-                    mr = selected ? 255 : 220; mg = selected ? 255 : 226; mb = 255;
+                    uint32_t rim = selected ? 242u : (uint32_t)(180 - (py * 80 / h));
+                    mr = (mr * 60u + rim * 195u) / 255u;
+                    mg = (mg * 60u + rim * 198u) / 255u;
+                    mb = (mb * 60u + 255u * 195u) / 255u;
                 }
                 prism_blend_pixel(dst, (uint8_t)mb, (uint8_t)mg, (uint8_t)mr, mask);
             }
@@ -465,23 +489,42 @@ static inline void prism_apply_fast_sheen(
     }
 }
 
-/* Render Cupertino (macOS-inspired frosted twilight) or Glyph Matrix (Nothing OS dot-matrix) backdrops. */
+/* Render Cupertino Pro (macOS Sequoia Dark Studio) backdrop with silky atmospheric orbs & dither. */
 static inline void prism_render_cupertino_backdrop(uint8_t *out, uint32_t fw, uint32_t fh) {
     for (uint32_t y = 0; y < fh; y++) {
         uint32_t ty = (y * 1000u) / (fh > 1 ? fh - 1 : 1);
         for (uint32_t x = 0; x < fw; x++) {
             uint32_t tx = (x * 1000u) / (fw > 1 ? fw - 1 : 1);
-            /* Serene silver-slate -> twilight periwinkle -> soft rose-champagne gradient */
-            int32_t r = 24 + (int32_t)(tx * 42 / 1000) + (int32_t)(ty * 48 / 1000);
-            int32_t g = 34 + (int32_t)(tx * 38 / 1000) + (int32_t)((1000 - ty) * 28 / 1000);
-            int32_t b = 64 + (int32_t)((1000 - tx) * 44 / 1000) + (int32_t)(ty * 24 / 1000);
-            /* Soft studio orb top-left (cool pearl) & bottom-right (warm blush) */
-            int32_t dx1 = (int32_t)x - (int32_t)(fw / 4), dy1 = (int32_t)y - (int32_t)(fh / 4);
+            /* Deep midnight slate -> ocean teal -> warm amber/plum studio horizon */
+            int32_t r = 10 + (int32_t)(tx * 22 / 1000) + (int32_t)(ty * 26 / 1000);
+            int32_t g = 16 + (int32_t)((1000 - ty) * 28 / 1000) + (int32_t)(tx * 12 / 1000);
+            int32_t b = 34 + (int32_t)((1000 - tx) * 32 / 1000) + (int32_t)(ty * 14 / 1000);
+
+            /* Flowing silky macOS-style horizon wave band */
+            int32_t wave_y = (int32_t)(fh * 58 / 100) + (int32_t)((((int32_t)tx - 500) * ((int32_t)tx - 500)) / 2400) - (int32_t)(tx / 12);
+            int32_t wd = (int32_t)y - wave_y; if (wd < 0) wd = -wd;
+            if (wd < (int32_t)(fh / 4)) {
+                int32_t wt = ((int32_t)(fh / 4) - wd) * 255 / (int32_t)(fh / 4);
+                int32_t w2 = (wt * wt) / 255;
+                /* Warm copper/gold on right, serene cyan/indigo on left */
+                r += (int32_t)(w2 * (14 + tx * 88 / 1000) / 255);
+                g += (int32_t)(w2 * (46 + (1000 - tx) * 30 / 1000) / 255);
+                b += (int32_t)(w2 * (92 + (1000 - tx) * 44 / 1000) / 255);
+            }
+            /* Subtle ambient studio light orb upper-left */
+            int32_t dx1 = (int32_t)x - (int32_t)(fw / 5), dy1 = (int32_t)y - (int32_t)(fh / 6);
             int32_t d1 = (dx1 * dx1 + dy1 * dy1) / (int32_t)((fw * fw) / 14 + 1);
-            if (d1 < 64) { int32_t w = 64 - d1; r += w; g += w + 8; b += w + 18; }
-            int32_t dx2 = (int32_t)x - (int32_t)(fw * 3 / 4), dy2 = (int32_t)y - (int32_t)(fh * 3 / 4);
-            int32_t d2 = (dx2 * dx2 + dy2 * dy2) / (int32_t)((fw * fw) / 12 + 1);
-            if (d2 < 52) { int32_t w = 52 - d2; r += w + 16; g += w / 2; b += w + 4; }
+            if (d1 < 64) { int32_t w = 64 - d1; r += w / 2; g += w; b += w + 28; }
+            /* Subtle plum-rose glow bottom-right */
+            int32_t dx2 = (int32_t)x - (int32_t)(fw * 4 / 5), dy2 = (int32_t)y - (int32_t)(fh * 5 / 6);
+            int32_t d2 = (dx2 * dx2 + dy2 * dy2) / (int32_t)((fw * fw) / 11 + 1);
+            if (d2 < 68) { int32_t w = 68 - d2; r += w + 24; g += w / 3; b += w + 12; }
+            /* Fine anti-banding micro-dither */
+            int32_t dither = (int32_t)(((x * 17u + y * 31u) & 3u)) - 1;
+            r += dither; g += dither; b += dither;
+            if (r < 0) r = 0;
+            if (g < 0) g = 0;
+            if (b < 0) b = 0;
             if (r > 255) r = 255;
             if (g > 255) g = 255;
             if (b > 255) b = 255;
