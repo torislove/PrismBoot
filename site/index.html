@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrismBoot — Free 3D Liquid-Glass UEFI Bootloader &amp; GRUB Manager for Windows &amp; Linux</title>
+<meta name="description" content="PrismBoot is a free, open-source 3D Liquid-Glass UEFI bootloader, GRUB theme manager, and native Linux &amp; Windows dual-boot companion with zero browser locking. Built with love in India by Kadiyala Manoj (scraper.co.in).">
+<meta name="keywords" content="PrismBoot, UEFI bootloader, GRUB theme, dual boot Windows Linux, multi-boot manager, Ubuntu bootloader, Fedora dual boot, Arch Linux EFI, Linux Mint dual boot, glassmorphism bootloader, Kadiyala Manoj, scraper.co.in, Made in India, open source bootloader, MIT Apache-2.0, Windows dual boot app, PrismCapsule">
+<meta name="author" content="Kadiyala Manoj (scraper.co.in)">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://torislove.github.io/PrismBoot/">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="PrismBoot — 3D Liquid-Glass UEFI Bootloader for Windows &amp; Linux">
+<meta property="og:description" content="Adaptive 60 Hz HiDPI UEFI bootloader, native Linux (GTK3/WebKit2) &amp; Windows (WPF) apps, zero-secret PrismCapsule continuity, animated India tricolor. By Kadiyala Manoj (scraper.co.in).">
+<meta property="og:url" content="https://torislove.github.io/PrismBoot/">
+<meta property="og:image" content="https://torislove.github.io/PrismBoot/boot-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PrismBoot — Free Open-Source Bootloader by Kadiyala Manoj">
+<meta name="twitter:description" content="Choose your OS with a fast 3D Liquid-Glass UEFI bootloader &amp; native Linux/Windows apps. Made with love in India (scraper.co.in).">
+<meta name="twitter:image" content="https://torislove.github.io/PrismBoot/boot-preview.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PrismBoot",
+  "alternateName": "PrismBoot Multi-Boot Manager",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "UEFI x86-64, Linux (Ubuntu, Debian, Fedora, Arch, Mint, openSUSE, NixOS), Windows 10/11",
+  "description": "Free, open-source 3D Liquid-Glass UEFI bootloader, universal GRUB manager, and native Linux & Windows companion apps. Made with love in India by Kadiyala Manoj (scraper.co.in).",
+  "url": "https://torislove.github.io/PrismBoot/",
+  "downloadUrl": "https://github.com/torislove/PrismBoot/releases/latest",
+  "codeRepository": "https://github.com/torislove/PrismBoot",
+  "license": "https://github.com/torislove/PrismBoot/blob/main/LICENSE-MIT",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"},
+  "author": {
+    "@type": "Person",
+    "name": "Kadiyala Manoj",
+    "url": "https://scraper.co.in"
+  }
+}
+</script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050918;color:#f2f8ff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.tri{position:fixed;top:0;left:0;right:0;height:4px;z-index:50;background:linear-gradient(90deg,#ff9933,#fff,#138808,#ff9933,#fff,#138808);background-size:200% 100%;animation:tri 5s linear infinite}
+@keyframes tri{to{background-position:200% 0}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.24)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body:before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 25%,rgba(56,189,248,.24),transparent 42%),radial-gradient(circle at 80% 20%,rgba(255,153,51,.18),transparent 38%),radial-gradient(circle at 55% 85%,rgba(19,136,8,.20),transparent 42%)}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 20px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 18px;border-radius:18px;background:rgba(16,28,58,.72);border:1px solid rgba(190,224,255,.26);backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;font-size:19px}
+.brand img{width:36px;height:36px}
+nav a{color:#cfe6ff;text-decoration:none;margin-left:16px;font-weight:600;font-size:14px}
+nav a:hover{color:#fff}
+.hero{text-align:center;padding:54px 12px 32px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,196,120,.44);font-size:13px;color:#fff3de;margin-bottom:16px}
+.flag{width:18px;height:12px;border-radius:2px;background:linear-gradient(180deg,#ff9933 33.3%,#fff 33.3% 66.6%,#138808 66.6%);display:inline-block}
+.heart{color:#ff6b81;display:inline-block;animation:pulse 1.5s infinite}
+h1{font-size:clamp(34px,5.6vw,58px);line-height:1.08;margin:0 auto 14px;max-width:860px;letter-spacing:-.025em}
+.sub{font-size:18px;color:#c4dbf6;max-width:720px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:14px;text-decoration:none;font-weight:750;font-size:15px;border:1px solid rgba(255,255,255,.28);color:#fff;background:rgba(255,255,255,.1)}
+.btn.primary{background:linear-gradient(135deg,#67e8f9,#38bdf8);color:#05203a;border-color:#fff}
+.btn.saffron{background:linear-gradient(135deg,#ffb347,#ff7e29);color:#231102;border-color:#ffe7c7}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:34px}
+.shots figure{margin:0;background:rgba(16,28,58,.66);border:1px solid rgba(190,224,255,.24);border-radius:20px;padding:10px}
+.shots img{width:100%;border-radius:14px;display:block}
+.shots figcaption{text-align:center;color:#b8d2ef;font-size:13px;padding:8px 4px 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:24px}
+.card{background:rgba(16,28,58,.68);border:1px solid rgba(190,224,255,.24);border-radius:22px;padding:22px}
+.card h2,.card h3{margin:0 0 8px}
+.card p{margin:0;color:#cbe0f8;font-size:14.8px}
+pre{background:rgba(5,12,28,.88);border:1px solid rgba(145,210,255,.26);border-radius:14px;padding:14px;overflow:auto;color:#a8ecff;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.fund{margin-top:28px;padding:28px;border-radius:24px;text-align:center;background:linear-gradient(135deg,rgba(48,28,16,.84),rgba(14,24,52,.88),rgba(12,42,26,.82));border:1px solid rgba(255,196,120,.5)}
+footer{margin-top:34px;text-align:center;color:#9eb9d9;font-size:13.5px;line-height:1.8}
+footer a{color:#9be7ff;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="tri" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="https://torislove.github.io/PrismBoot/"><img src="prism.svg" alt="PrismBoot logo">PrismBoot</a>
+    <nav>
+      <a href="#install">Install</a>
+      <a href="#features">Features</a>
+      <a href="#support">Support</a>
+      <a href="https://scraper.co.in" target="_blank" rel="noopener">scraper.co.in</a>
+      <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="pill"><span class="flag" aria-hidden="true"></span> Made with <span class="heart" aria-hidden="true">♥</span> in India by <strong>Kadiyala Manoj</strong> · scraper.co.in</div>
+    <h1>The Best Free 3D Liquid-Glass Bootloader for Windows &amp; Linux</h1>
+    <p class="sub">Adaptive 60 Hz HiDPI UEFI bootloader, universal GRUB theme manager, native Linux (GTK 3 / WebKit2) &amp; Windows (WPF) apps, zero browser locking, and safe cross-OS workspace continuity.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/torislove/PrismBoot/releases/latest">Download Latest Release</a>
+      <a class="btn saffron" href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Support via Razorpay</a>
+      <a class="btn" href="https://github.com/torislove/PrismBoot">View Source on GitHub</a>
+    </div>
+  </section>
+
+  <section class="shots" aria-label="PrismBoot screenshots">
+    <figure><img src="boot-preview.png" alt="PrismBoot 3D Liquid-Glass UEFI bootloader menu"><figcaption>3D Liquid-Glass UEFI Menu (Adaptive 60 Hz HiDPI)</figcaption></figure>
+    <figure><img src="boot-about.png" alt="PrismBoot About Kadiyala Manoj and solutions modal"><figcaption>Built-in About, Solutions &amp; Open Invitation</figcaption></figure>
+    <figure><img src="app-home.png" alt="PrismBoot native desktop app home screen"><figcaption>Native Linux &amp; Windows Apps (Zero Browser Lock)</figcaption></figure>
+  </section>
+
+  <section id="install" class="grid">
+    <article class="card">
+      <h2>Linux One-Line Install</h2>
+      <p>Ubuntu, Debian, Fedora, Arch, Linux Mint, openSUSE, Pop!_OS, Manjaro, NixOS, Rocky, AlmaLinux, Gentoo &amp; more (no root required):</p>
+      <pre>curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash</pre>
+    </article>
+    <article class="card">
+      <h2>Windows One-Line Install</h2>
+      <p>Windows 10 &amp; 11 PowerShell — installs the native WPF app with SHA-256 verification and zero admin needed for install:</p>
+      <pre>irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex</pre>
+    </article>
+  </section>
+
+  <section id="features" class="grid">
+    <article class="card"><h3>Adaptive 60 / 30 / 20 Hz Glass</h3><p>Compact C UEFI engine with bold HiDPI OS icons, animated Indian tricolor bars, mouse &amp; keyboard navigation, and High Contrast mode.</p></article>
+    <article class="card"><h3>Zero Double GRUB Menu</h3><p>Boots straight into Linux with hidden 0s handoff. Hold <code>Shift</code> or <code>Esc</code> anytime for full recovery GRUB.</p></article>
+    <article class="card"><h3>Zero Browser Locking</h3><p>Native GTK 3 + WebKit2 desktop window on Linux and native WPF on Windows — never touches Chrome, Firefox, or browser locks.</p></article>
+    <article class="card"><h3>PrismCapsule Continuity</h3><p>Hand off safe URLs and notes between Linux &amp; Windows with zero password, cookie, or secret copying.</p></article>
+    <article class="card"><h3>Silent Background Helpers</h3><p>UTC clock drift fix, post-login Wi-Fi &amp; trusted Bluetooth auto-reconnect, and live GitHub release checks.</p></article>
+    <article class="card"><h3>100% Free &amp; Safe Undo</h3><p>Dual-licensed MIT OR Apache-2.0, automatic backups, dry-run diffs, CRC32 update state, and one-click stock GRUB restore.</p></article>
+  </section>
+
+  <section id="support" class="fund">
+    <h2 style="margin:0 0 8px">Support PrismBoot &amp; Kadiyala Manoj</h2>
+    <p style="margin:0 auto 18px;max-width:680px;color:#ffe7c2">PrismBoot is 100% free and open source for every student, developer, and dual-boot user worldwide. If it saved you time, support ongoing development safely via Razorpay on <strong>scraper.co.in</strong> — or star and contribute on GitHub!</p>
+    <div class="cta">
+      <a class="btn saffron" href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Support with Razorpay</a>
+      <a class="btn primary" href="https://github.com/torislove/PrismBoot">Star &amp; Fork on GitHub</a>
+      <a class="btn" href="https://scraper.co.in/contact/" target="_blank" rel="noopener">Contact Kadiyala Manoj</a>
+    </div>
+  </section>
+
+  <footer>
+    <span class="flag" style="vertical-align:-2px;margin-right:6px" aria-hidden="true"></span>
+    <strong>Made with <span class="heart" aria-hidden="true">♥</span> in India</strong> · Created by <strong>Kadiyala Manoj</strong> ·
+    <a href="https://scraper.co.in" target="_blank" rel="noopener">https://scraper.co.in</a> ·
+    <a href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Razorpay Support</a> ·
+    <a href="mailto:support@scraper.co.in">support@scraper.co.in</a><br>
+    Dual-licensed <strong>MIT OR Apache-2.0</strong> · Strict <strong>AS-IS Experimental</strong> policy (no warranty, no liability). Always keep backups and recovery keys.
+  </footer>
+</div>
+</body>
+</html>

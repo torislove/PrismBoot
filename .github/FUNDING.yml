@@ -1,6 +1,9 @@
 # GitHub Sponsor button configuration for https://github.com/torislove/PrismBoot
 custom:
-  - https://scraper.co.in
   - https://scraper.co.in/pricing/
-# Optional: uncomment and add your handle if you create a Buy Me a Coffee page:
+  - https://scraper.co.in
+  - https://scraper.co.in/contact/
+# Optional: uncomment and add your handle if you ever create one:
+# github: torislove
 # buy_me_a_coffee: your-handle
+# ko_fi: your-handle

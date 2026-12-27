@@ -1,11 +1,12 @@
 <p align="center"><img src="assets/prism.svg" width="92" alt="PrismBoot logo"></p>
 <h1 align="center">PrismBoot</h1>
-<p align="center">Free, open-source multi-boot manager for Windows and Linux. Choose your OS. Keep a way back.</p>
+<p align="center">Free, open-source <strong>3D Liquid-Glass UEFI bootloader</strong>, GRUB manager &amp; native Linux/Windows dual-boot apps.<br>Built with love in India by <strong>Kadiyala Manoj</strong> (<a href="https://scraper.co.in">scraper.co.in</a>).</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Made%20with%20%E2%99%A5%20in-India-ff9933?style=for-the-badge&labelColor=138808" alt="Made with love in India">
+  <a href="https://torislove.github.io/PrismBoot/"><img src="https://img.shields.io/badge/Website-Live%20Pages-0ea5e9?style=for-the-badge" alt="Live Website"></a>
+  <a href="https://scraper.co.in/pricing/"><img src="https://img.shields.io/badge/Sponsor-Razorpay%20(scraper.co.in)-ff7e29?style=for-the-badge" alt="Support via Razorpay"></a>
+  <a href="https://scraper.co.in"><img src="https://img.shields.io/badge/Made%20with%20%E2%99%A5%20in-India-ff9933?style=for-the-badge&labelColor=138808" alt="Made with love in India"></a>
   <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-38bdf8?style=for-the-badge" alt="Dual Licensed MIT OR Apache-2.0">
-  <img src="https://img.shields.io/badge/Status-Experimental-f59e0b?style=for-the-badge" alt="Experimental">
   <img src="https://img.shields.io/badge/UEFI-Adaptive%2060Hz%20HiDPI-6366f1?style=for-the-badge" alt="Adaptive 60Hz HiDPI UEFI">
 </p>
 

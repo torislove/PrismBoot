@@ -1,4 +1,4 @@
-﻿# PrismBoot Windows Companion — One-Click Installer (Local or Direct from GitHub!)
+# PrismBoot Windows Companion — One-Click Installer (Local or Direct from GitHub!)
 # Run directly in PowerShell (no admin required):
 #   irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex
 #
@@ -84,7 +84,7 @@ try {
         }
     }
 
-    Set-Content -LiteralPath (Join-Path $InstallDir '.installed') -Value '0.5.0' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $InstallDir '.installed') -Value '0.6.0' -Encoding UTF8
     Write-Host ""
     Write-Host "PrismBoot Windows Companion installed to: $InstallDir" -ForegroundColor Green
     Write-Host "Launching PrismBoot Windows GUI..." -ForegroundColor Cyan

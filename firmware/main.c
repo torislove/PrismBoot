@@ -371,8 +371,10 @@ static void bake_scene(
 
     int32_t bw = prism_aa_width(f_ui, "P R I S M B O O T");
     int32_t bx = ((int32_t)fw - (bw + 42)) / 2;
-    prism_draw_logo(static_buf, fw, fh, bx + 14, 38, 17);
-    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 29, "P R I S M B O O T", 224, 240, 255, 255);
+    prism_draw_logo(static_buf, fw, fh, bx + 14, 42, 17);
+    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 33, "P R I S M B O O T", 228, 242, 255, 255);
+    const char *brand_sub = "by Kadiyala Manoj  |  scraper.co.in  |  Made with love in India";
+    prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, brand_sub)) / 2, 54, brand_sub, 255, 214, 150, 232);
 
     char sp[128]; sp[0] = '\0';
     append_u32(sp, sizeof(sp), count);
@@ -385,19 +387,19 @@ static void bake_scene(
     if (high_contrast) append_str(sp, sizeof(sp), "  |  High Contrast");
 
     int32_t spw = prism_aa_width(f_ui, sp) + 34;
-    prism_draw_pill(static_buf, fw, fh, ((int32_t)fw - spw) / 2, 70, spw, 30,
+    prism_draw_pill(static_buf, fw, fh, ((int32_t)fw - spw) / 2, 78, spw, 28,
                     high_contrast ? 20 : 12, high_contrast ? 20 : 28, high_contrast ? 20 : 58, 182,
                     high_contrast ? 255 : 145, high_contrast ? 255 : 215, high_contrast ? 0 : 255, 175);
-    prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, 74, sp, 214, 240, 255, 255);
+    prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, 81, sp, 214, 240, 255, 255);
 
-    const char *headline = show_about ? "About PrismBoot & Developer"
+    const char *headline = show_about ? "About PrismBoot & Kadiyala Manoj"
                           : show_help ? "All PrismBoot Features & Controls"
                           : (status_banner && status_banner[0]) ? status_banner
                           : "Where would you like to start?";
-    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 108, headline, 255, 255, 255, 255);
+    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 112, headline, 255, 255, 255, 255);
     if (!any_modal) {
         const char *tip = "Arrows or Mouse to pick OS, Enter to start.  H: Features  |  A: About & Contribute";
-        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, tip)) / 2, 148, tip, 196, 224, 252, 230);
+        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, tip)) / 2, 152, tip, 196, 224, 252, 230);
     }
 
     if (show_about) {
@@ -498,6 +500,10 @@ static void bake_scene(
         dx += pw + dgap;
     }
     draw_tricolor_credit(static_buf, fw, fh, f_ui);
+    if (!high_contrast) {
+        prism_draw_tricolor_bar(static_buf, fw, fh, 0, 5, 0);
+        prism_draw_tricolor_bar(static_buf, fw, fh, (int32_t)fh - 5, 5, 500);
+    }
 
     /* Copy static backdrop into fb, then bake selected card onto fb + cache! */
     CopyMem(fb, static_buf, (UINTN)fw * fh * 4);
@@ -712,7 +718,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 }
             } else {
                 st->ConOut->ClearScreen(st->ConOut);
-                Print(L"PRISMBOOT v0.3\r\n");
+                Print(L"PRISMBOOT v0.6  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
                 if (status_banner) Print(L"%a\r\n", status_banner);
                 Print(L"\r\n");
                 for (uint32_t i = 0; i < entry_count; i++) {
@@ -770,18 +776,24 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                     }
                 }
             }
-            /* Ultra-fast pre-baked dirty-rect specular sheen sweep (zero blur/sqrt math!) */
-            if (graphics && !reduced_motion && !high_contrast && !show_help && !show_about && !full_bake && L.visible > 0) {
+            /* Ultra-fast pre-baked dirty-rect specular sheen sweep + animated India tricolor bars! */
+            if (graphics && !reduced_motion && !high_contrast && !full_bake) {
                 sheen_phase = (sheen_phase + (target_hz == 60 ? 9 : (target_hz == 30 ? 18 : 27))) % 1000;
-                for (int32_t row = L.sel_y; row < L.sel_y + L.card_h; row++) {
-                    if (row < 0 || row >= (int32_t)fh) continue;
-                    UINTN off = ((UINTN)row * fw + (UINTN)L.sel_x) * 4;
-                    CopyMem(fb + off, sel_sprite + off, (UINTN)L.card_w * 4);
+                prism_draw_tricolor_bar(fb, fw, fh, 0, 5, sheen_phase);
+                prism_draw_tricolor_bar(fb, fw, fh, (int32_t)fh - 5, 5, (sheen_phase + 500) % 1000);
+                g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, 0, 0, 0, fw, 5, fw * 4);
+                g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo, 0, (UINTN)(fh - 5), 0, (UINTN)(fh - 5), fw, 5, fw * 4);
+                if (!show_help && !show_about && L.visible > 0) {
+                    for (int32_t row = L.sel_y; row < L.sel_y + L.card_h; row++) {
+                        if (row < 0 || row >= (int32_t)fh) continue;
+                        UINTN off = ((UINTN)row * fw + (UINTN)L.sel_x) * 4;
+                        CopyMem(fb + off, sel_sprite + off, (UINTN)L.card_w * 4);
+                    }
+                    prism_apply_fast_sheen(fb, fw, fh, L.sel_x, L.sel_y, L.card_w, L.card_h, 28, sheen_phase);
+                    g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo,
+                           (UINTN)L.sel_x, (UINTN)L.sel_y, (UINTN)L.sel_x, (UINTN)L.sel_y,
+                           (UINTN)L.card_w, (UINTN)L.card_h, fw * 4);
                 }
-                prism_apply_fast_sheen(fb, fw, fh, L.sel_x, L.sel_y, L.card_w, L.card_h, 28, sheen_phase);
-                g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)fb, EfiBltBufferToVideo,
-                       (UINTN)L.sel_x, (UINTN)L.sel_y, (UINTN)L.sel_x, (UINTN)L.sel_y,
-                       (UINTN)L.card_w, (UINTN)L.card_h, fw * 4);
             }
             continue;
         }

@@ -16,6 +16,14 @@ function showModal(title,body){
 $('modal-close').onclick=()=>$('modal-bg').classList.remove('open')
 $('modal-bg').onclick=e=>{if(e.target===$('modal-bg'))$('modal-bg').classList.remove('open')}
 
+function switchTab(name){
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name))
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name))
+ if(name==='bridge'){loadGitHub(false);loadCapsule()}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>switchTab(b.dataset.tab)})
+document.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=()=>switchTab(b.dataset.goto)})
+
 const ICON_MAP=[
  ['windows','windows'],['ubuntu','ubuntu'],['fedora','fedora'],['debian','debian'],
  ['mint','linuxmint'],['opensuse','opensuse'],['suse','opensuse'],['arch','arch'],
@@ -38,17 +46,17 @@ function el(tag,cls,text){
 async function loadStatus(){
  try{
   const s=await (await fetch('/status')).json()
+  if(s.version)$('app-title').textContent=`PrismBoot v${s.version}`
   if(!s.entries)return
   const first=s.entries.find(e=>e.first)
-  const nxt=s.entries.find(e=>e.once)||first
   const clean=e=>e.label.replace(' Boot Manager','').replace(/^ubuntu$/i,'Ubuntu')
   const prismFirst=first&&/prismboot/i.test(first.label)
   $('hero-title').textContent=prismFirst
     ?'PrismBoot 3D is your DEFAULT bootloader!'
     :`Default bootloader right now: ${first?clean(first):'Unknown'}`
   $('hero-sub').textContent=prismFirst
-    ?'Every restart will show the 3D Liquid-Glass PrismBoot screen.'
-    :'Click "Make PrismBoot Default" in Card 1 below to see the 3D Glass screen on every restart.'
+    ?'Every restart shows the animated India tricolor & 3D Liquid-Glass PrismBoot screen.'
+    :'Click "Make Default" in Card 1 below to show PrismBoot on every restart.'
   const hb=$('hero-badge')
   hb.textContent=prismFirst?'PRISMBOOT FIRST':'GRUB IS FIRST'
   hb.className='badge '+(prismFirst?'b-safe':'b-real')
@@ -81,6 +89,46 @@ async function loadStatus(){
  }
 }
 
+async function loadCapsule(){
+ try{
+  const j=await (await fetch('/api/capsule')).json()
+  const c=j.capsule
+  if(!c){
+    $('cap-status').textContent='No saved PrismCapsule yet. Enter a note or safe links above and click Save!'
+    return
+  }
+  $('cap-status').textContent=`Source: ${j.source}\nLast OS: ${c.last_os||'unknown'}\nURLs: ${(c.urls||[]).length}\nNote: ${c.note||''}`
+  if(!$('cap-note').value && c.note)$('cap-note').value=c.note
+  if(!$('cap-urls').value && Array.isArray(c.urls) && c.urls.length)$('cap-urls').value=c.urls.join('\n')
+ }catch{
+  $('cap-status').textContent='Could not load PrismCapsule right now.'
+ }
+}
+
+async function loadGitHub(force){
+ const badge=$('gh-badge'),sum=$('gh-summary'),notes=$('gh-notes'),link=$('gh-link')
+ try{
+  if(force)badge.textContent='CHECKING…'
+  const r=await (await fetch('/api/github'+(force?'?force=1':''))).json()
+  if(r.html_url)link.href=r.html_url
+  if(!r.ok){
+    badge.textContent='OFFLINE'
+    badge.className='badge b-india'
+    sum.textContent=`Installed: v${r.installed_version||'?'}. Could not reach GitHub right now.`
+    notes.textContent=r.error||'Check internet connection and click Check GitHub Now.'
+    return
+  }
+  badge.textContent=r.up_to_date?'UP TO DATE':`UPDATE v${r.latest_version}`
+  badge.className='badge '+(r.up_to_date?'b-safe':'b-india')
+  sum.textContent=`Installed: v${r.installed_version}  ·  Latest: v${r.latest_version} (${r.published_at||'recent'})`
+  const assets=(r.assets||[]).map(a=>`• ${a.name} (${Math.round((a.size||0)/1024)} KB)`).join('\n')
+  notes.textContent=(r.title?r.title+'\n\n':'')+(r.notes||'(No release notes)')+(assets?`\n\nAssets:\n${assets}`:'')
+ }catch{
+  badge.textContent='ERROR'
+  notes.textContent='Could not query local PrismBoot GitHub proxy.'
+ }
+}
+
 async function initToken(){
  try{
   const j=await (await fetch('/api/token')).json()
@@ -89,7 +137,7 @@ async function initToken(){
 }
 
 const CONFIRM_TEXT={
- 'efi-enable':'Install the latest adaptive 60 Hz PrismBoot 3D Glass screen, put it FIRST in UEFI, and hide the duplicate Linux GRUB menu?\n(Hold Shift/Esc after selecting Linux for recovery GRUB. Windows & Linux stay safe.)',
+ 'efi-enable':'Install the latest adaptive 60 Hz PrismBoot 3D Glass screen (animated India tricolor), put it FIRST in UEFI, and hide duplicate GRUB?\n(Hold Shift/Esc after selecting Linux for recovery GRUB. Windows & Linux stay safe.)',
  'clock-utc':'Set your Linux hardware clock to UTC (recommended for Windows + Linux dual boot so time stops drifting)?',
  'efi-trial':'Install the latest verified PrismBoot 3D Glass screen and try it ONCE on your next restart?',
  'efi-update':'Update the Prism.efi file on disk to the latest verified 3D Liquid-Glass build?',
@@ -104,7 +152,7 @@ const CONFIRM_TEXT={
  'restore-grub':'Put standard GRUB back first in UEFI boot order? Windows and Linux will NOT be deleted.',
 }
 
-async function runAction(action,btn){
+async function runAction(action,btn,extra){
  if(CONFIRM_TEXT[action]&&!confirm(CONFIRM_TEXT[action]))return
  if(btn)btn.disabled=true
  try{
@@ -112,7 +160,7 @@ async function runAction(action,btn){
   const res=await fetch('/action',{
     method:'POST',
     headers:{'Content-Type':'application/json','X-Prism-CSRF':csrf},
-    body:JSON.stringify({action})
+    body:JSON.stringify({action,...(extra||{})})
   })
   const data=await res.json()
   if(data.modal_title && (data.output || !data.ok)){
@@ -133,6 +181,14 @@ async function runAction(action,btn){
 document.querySelectorAll('[data-act]').forEach(btn=>{
  btn.onclick=()=>runAction(btn.dataset.act,btn)
 })
+$('btn-cap-save').onclick=async function(){
+ await runAction('capsule-save',this,{
+  note:$('cap-note').value,
+  urls:$('cap-urls').value
+ })
+ loadCapsule()
+}
+$('btn-gh-refresh').onclick=()=>loadGitHub(true)
 $('btn-refresh').onclick=()=>{loadStatus();showToast('Refreshed!')}
 initToken()
 loadStatus()

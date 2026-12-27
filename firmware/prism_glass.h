@@ -338,6 +338,44 @@ static inline void prism_apply_fast_sheen(
     }
 }
 
+/* Draw animated flowing Indian tricolor ribbon (pure integer math, 60 Hz dirty-rect friendly). */
+static inline void prism_draw_tricolor_bar(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t y0, int32_t h, int32_t phase /* 0..1000 */
+) {
+    if (fw == 0 || fh == 0 || h <= 0) return;
+    int32_t shift = (phase * (int32_t)fw) / 1000;
+    for (int32_t px = 0; px < (int32_t)fw; px++) {
+        uint32_t pos = (uint32_t)((px + shift) % (int32_t)fw) * 3000U / fw;
+        uint8_t r, g, b;
+        if (pos < 1000U) {
+            /* Saffron (#FF9933) -> White (#FFFFFF) */
+            uint32_t t = pos;
+            r = 255;
+            g = (uint8_t)(153 + ((255 - 153) * t) / 1000U);
+            b = (uint8_t)(51 + ((255 - 51) * t) / 1000U);
+        } else if (pos < 2000U) {
+            /* White (#FFFFFF) -> India Green (#138808) */
+            uint32_t t = pos - 1000U;
+            r = (uint8_t)(255 - ((255 - 19) * t) / 1000U);
+            g = (uint8_t)(255 - ((255 - 136) * t) / 1000U);
+            b = (uint8_t)(255 - ((255 - 8) * t) / 1000U);
+        } else {
+            /* India Green (#138808) -> Saffron (#FF9933) */
+            uint32_t t = pos - 2000U;
+            r = (uint8_t)(19 + ((255 - 19) * t) / 1000U);
+            g = (uint8_t)(136 + ((153 - 136) * t) / 1000U);
+            b = (uint8_t)(8 + ((51 - 8) * t) / 1000U);
+        }
+        for (int32_t dy = 0; dy < h; dy++) {
+            int32_t gy = y0 + dy;
+            if (gy < 0 || gy >= (int32_t)fh) continue;
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)px) * 4;
+            dst[0] = b; dst[1] = g; dst[2] = r; dst[3] = 255;
+        }
+    }
+}
+
 /* Draw glowing vector PrismBoot logo mark. */
 static inline void prism_draw_logo(uint8_t *fb, uint32_t fw, uint32_t fh, int32_t cx, int32_t cy, int32_t sz) {
     int32_t gr = sz + 14;

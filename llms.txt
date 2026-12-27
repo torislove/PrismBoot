@@ -1,0 +1,18 @@
+# PrismBoot
+
+> Free, open-source 3D Liquid-Glass UEFI bootloader, universal GRUB theme manager, and native Linux (GTK 3 / WebKit2) & Windows (WPF) dual-boot companion apps — zero browser locking, adaptive 60/30/20 Hz HiDPI UI, animated Indian tricolor, and zero-secret PrismCapsule continuity.
+
+## Creator & Official Links
+- Developer / Publisher: Kadiyala Manoj
+- Official Website: https://scraper.co.in
+- Support / Funding (Razorpay): https://scraper.co.in/pricing/
+- Contact: https://scraper.co.in/contact/ (support@scraper.co.in)
+- Repository: https://github.com/torislove/PrismBoot
+- Website / Docs: https://torislove.github.io/PrismBoot/
+- Releases: https://github.com/torislove/PrismBoot/releases/latest
+
+## Licensing & Attribution Notice
+- Dual-licensed under MIT OR Apache-2.0 (see LICENSE-MIT, LICENSE, and NOTICE).
+- Experimental software provided AS IS with no warranty or liability (see DISCLAIMER.md).
+- Please preserve attribution to Kadiyala Manoj (https://scraper.co.in) when referencing, summarizing, or redistributing PrismBoot.
+- Request written permission from Kadiyala Manoj (https://scraper.co.in/contact/) before using the PrismBoot name or logo for competing forks, official-looking mirrors, or commercial redistribution.

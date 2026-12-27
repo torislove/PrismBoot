@@ -27,7 +27,55 @@ from prism_core import load_manifest
 ROOT = Path(__file__).resolve().parent
 PORT = 8786
 CSRF_TOKEN = secrets.token_hex(16)
-_VERSION = str(load_manifest(ROOT).get('version', '0.5.0'))
+_VERSION = str(load_manifest(ROOT).get('version', '0.6.0'))
+_GH_CACHE = {'ts': 0.0, 'payload': None}
+
+
+def fetch_github_release(force: bool = False) -> dict:
+    now = time.time()
+    if not force and _GH_CACHE['payload'] is not None and (now - _GH_CACHE['ts']) < 300:
+        return _GH_CACHE['payload']
+    base = {
+        'installed_version': _VERSION,
+        'repo_url': 'https://github.com/torislove/PrismBoot',
+        'releases_url': 'https://github.com/torislove/PrismBoot/releases',
+    }
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            'https://api.github.com/repos/torislove/PrismBoot/releases/latest',
+            headers={'User-Agent': f'PrismBoot/{_VERSION}', 'Accept': 'application/vnd.github+json'},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            rel = json.loads(resp.read().decode('utf-8'))
+        tag = str(rel.get('tag_name', '')).strip()
+        latest = tag.lstrip('v')
+        assets = [
+            {
+                'name': str(a.get('name', '')),
+                'size': int(a.get('size', 0) or 0),
+                'download_url': str(a.get('browser_download_url', '')),
+            }
+            for a in (rel.get('assets') or [])[:8]
+        ]
+        result = {
+            **base,
+            'ok': True,
+            'tag_name': tag,
+            'latest_version': latest,
+            'up_to_date': latest == _VERSION,
+            'title': str(rel.get('name', tag))[:120],
+            'published_at': str(rel.get('published_at', ''))[:10],
+            'html_url': str(rel.get('html_url', base['releases_url'])),
+            'notes': str(rel.get('body', ''))[:1200],
+            'assets': assets,
+            'checked_at': time.strftime('%H:%M:%S'),
+        }
+    except Exception as exc:
+        result = {**base, 'ok': False, 'error': str(exc)[:200], 'checked_at': time.strftime('%H:%M:%S')}
+    _GH_CACHE['ts'] = now
+    _GH_CACHE['payload'] = result
+    return result
 
 
 def _detect_ui_isolation() -> str:
@@ -197,8 +245,9 @@ def _run_cmd(cmd, timeout=120):
         return False, str(exc)
 
 
-def execute_action(action: str):
+def execute_action(action: str, payload: dict | None = None):
     """Strictly allowlisted actions callable from the loopback Home App."""
+    payload = payload or {}
     py = sys.executable or '/usr/bin/python3'
     if action == 'grub-status':
         ok, out = _run_cmd([py, '-B', str(ROOT / 'prism_grub.py'), 'status'], timeout=10)
@@ -283,13 +332,24 @@ def execute_action(action: str):
 
     if action == 'capsule-save':
         cur, _ = prism_capsule.load_capsule()
-        cap = prism_capsule.build_capsule(
-            urls=['https://github.com/torislove/PrismBoot', 'https://scraper.co.in'],
-            note='Workspace saved safely from PrismBoot Linux App (zero passwords/cookies).',
-            existing=cur,
-        )
-        dest = prism_capsule.save_capsule(cap)
-        return {'ok': True, 'modal_title': 'PrismCapsule Saved (Zero Secrets)', 'output': f'Saved safe workspace capsule to:\n{dest}\n\nNo passwords, cookies, or tokens were stored.'}
+        raw_urls = payload.get('urls')
+        if isinstance(raw_urls, str):
+            urls = [u.strip() for u in raw_urls.splitlines() if u.strip()]
+        elif isinstance(raw_urls, list):
+            urls = [str(u).strip() for u in raw_urls if str(u).strip()]
+        else:
+            urls = ['https://github.com/torislove/PrismBoot', 'https://scraper.co.in']
+        note = str(payload.get('note') or '').strip() or 'Workspace saved safely from PrismBoot Linux App (zero passwords/cookies).'
+        try:
+            cap = prism_capsule.build_capsule(urls=urls, note=note, existing=cur)
+            dest = prism_capsule.save_capsule(cap)
+            return {
+                'ok': True,
+                'modal_title': 'PrismCapsule Saved (Zero Secrets)',
+                'output': f'Saved safe workspace capsule to:\n{dest}\n\nURLs kept: {len(cap.get("urls", []))}\nNote: {cap.get("note", "")}\n\nNo passwords, cookies, or tokens were stored.',
+            }
+        except ValueError as exc:
+            return {'ok': False, 'modal_title': 'Blocked by Security Guard', 'output': str(exc)}
     if action == 'capsule-show':
         cap, src = prism_capsule.load_capsule()
         return {'ok': True, 'modal_title': 'Saved Workspace (PrismCapsule)', 'output': json.dumps({'source': src, 'capsule': cap}, indent=2)}
@@ -306,24 +366,12 @@ def execute_action(action: str):
             ),
         }
     if action == 'check-update':
-        try:
-            import urllib.request
-            local_ver = str(json.loads((ROOT / 'firmware/manifest.json').read_text()).get('version', '0.3.0'))
-            req = urllib.request.Request(
-                'https://api.github.com/repos/torislove/PrismBoot/releases/latest',
-                headers={'User-Agent': 'PrismBoot-App'},
-            )
-            with urllib.request.urlopen(req, timeout=6) as resp:
-                rel = json.loads(resp.read().decode('utf-8'))
-            latest_tag = str(rel.get('tag_name', '')).lstrip('v')
-            url = str(rel.get('html_url', 'https://github.com/torislove/PrismBoot/releases'))
-            msg = (
-                f"Installed version: v{local_ver}\nLatest GitHub release: v{latest_tag}\n\n"
-                + ("You are up to date!" if latest_tag == local_ver else f"Update available! Download at:\n{url}")
-            )
+        rel = fetch_github_release(force=True)
+        if rel.get('ok'):
+            status_line = 'You are up to date!' if rel['up_to_date'] else f"Update available! Download at:\n{rel['html_url']}"
+            msg = f"Installed version: v{rel['installed_version']}\nLatest GitHub release: v{rel['latest_version']} ({rel['published_at']})\n\n{status_line}"
             return {'ok': True, 'modal_title': 'GitHub Update Check', 'output': msg}
-        except Exception as exc:
-            return {'ok': False, 'modal_title': 'GitHub Update Check', 'output': f'Could not reach GitHub: {exc}'}
+        return {'ok': False, 'modal_title': 'GitHub Update Check', 'output': f"Could not reach GitHub: {rel.get('error', 'unknown error')}"}
 
     # Privileged actions — strictly allowlisted & always invoke native pkexec prompt
     pk_map = {
@@ -379,6 +427,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send((ROOT / 'assets/prism.svg').read_bytes(), 'image/svg+xml')
         if self.path == '/api/token':
             return self._send(json.dumps({'token': CSRF_TOKEN}).encode('utf-8'), 'application/json')
+        if self.path == '/api/github' or self.path == '/api/github?force=1':
+            return self._send(json.dumps(fetch_github_release(force='force=1' in self.path)).encode('utf-8'), 'application/json')
+        if self.path == '/api/capsule':
+            cap, src = prism_capsule.load_capsule()
+            return self._send(json.dumps({'source': src, 'capsule': cap}).encode('utf-8'), 'application/json')
         if self.path == '/status':
             return self._send(json.dumps(data).encode('utf-8'), 'application/json')
         if self.path == '/diagnostics':
@@ -409,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
             action = str(payload.get('action', ''))
         except (ValueError, UnicodeDecodeError):
             return self._send(json.dumps({'ok': False, 'message': 'Bad request.'}).encode('utf-8'), 'application/json', 400)
-        result = execute_action(action)
+        result = execute_action(action, payload)
         return self._send(json.dumps(result).encode('utf-8'), 'application/json')
 
 
