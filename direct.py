@@ -33,7 +33,8 @@ def _detect_grub_cfg() -> Path:
 
 
 CFG = _detect_grub_cfg()
-OPT = Path('/etc/default/grub.d/zz-prism-direct.cfg')
+OPT = Path('/etc/default/grub.d/zzz-prism-direct.cfg')
+OLD_OPT = Path('/etc/default/grub.d/zz-prism-direct.cfg')
 # Drop-in policy hiding GRUB's duplicate menu when PrismBoot is default.
 # Shift / Esc always reveals recovery GRUB; recordfail shows GRUB for 5 s.
 POLICY = (
@@ -157,6 +158,8 @@ def main(action: str) -> None:
         new = reorder(order, key, False) if key else order
         if OPT.exists():
             OPT.unlink()
+        if OLD_OPT.exists():
+            OLD_OPT.unlink()
         if HOOK.exists():
             HOOK.unlink()
         run('grub-editenv', '-', 'unset', 'prism_left', 'prism_os', 'prism_skip_once', 'prism_win_entry')
@@ -200,12 +203,15 @@ def main(action: str) -> None:
         try:
             if HOOK.exists():
                 HOOK.unlink()
+            if OLD_OPT.exists():
+                OLD_OPT.unlink()
             OPT.parent.mkdir(parents=True, exist_ok=True)
             OPT.write_bytes(POLICY)
             _regen_grub()
             if CFG.exists():
                 cfg_txt = CFG.read_text(encoding='utf-8', errors='ignore')
                 require('timeout_style=hidden' in cfg_txt, 'Hidden GRUB policy did not apply in grub.cfg.')
+                require('PrismBoot animated test' not in cfg_txt, 'Stale PrismBoot animated test entry still present in grub.cfg.')
         except Exception:
             if old_opt is None:
                 OPT.unlink(missing_ok=True)

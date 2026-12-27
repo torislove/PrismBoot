@@ -212,14 +212,22 @@ def cmd_install_theme(root: Path, preset: str, dry_run: bool, show_diff: bool, i
     p = _paths(root)
     src_theme = PRESET_PATHS[preset]
     new_theme_txt = src_theme.read_text(encoding="utf-8")
+    direct_active = (
+        (root / "etc/default/grub.d/zzz-prism-direct.cfg").exists()
+        or (root / "etc/default/grub.d/zz-prism-direct.cfg").exists()
+    )
+    timeout_lines = (
+        "# Direct PrismBoot mode active: keep hidden-0s handoff (Shift/Esc reveals recovery GRUB)\n"
+        if direct_active
+        else 'GRUB_TIMEOUT_STYLE="menu"\nGRUB_TIMEOUT=-1\n'
+    )
     new_opt = (
         f'# PrismBoot theme v2 ({preset})\n'
         'GRUB_TERMINAL_OUTPUT="gfxterm"\n'
         'GRUB_GFXMODE="auto"\n'
         'GRUB_GFXPAYLOAD_LINUX="keep"\n'
-        'GRUB_TIMEOUT_STYLE="menu"\n'
-        'GRUB_TIMEOUT=-1\n'
-        f'GRUB_THEME="{p["theme_dir"]}/theme.txt"\n'
+        + timeout_lines
+        + f'GRUB_THEME="{p["theme_dir"]}/theme.txt"\n'
     )
     old_opt = p["theme_opt"].read_text(encoding="utf-8") if p["theme_opt"].exists() else ""
     if show_diff:

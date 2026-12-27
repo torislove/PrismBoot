@@ -117,11 +117,22 @@ def session_doctor() -> Dict[str, object]:
                 tips.append("Connect to Wi-Fi and wait a few seconds for NTP time sync.")
         except (OSError, subprocess.TimeoutExpired):
             pass
+        # Check for automatic login (can leave GNOME Keyring locked and sign apps out after reboot)
+        for dm_cfg in (Path("/etc/gdm3/custom.conf"), Path("/etc/lightdm/lightdm.conf")):
+            try:
+                if dm_cfg.is_file():
+                    txt = dm_cfg.read_text(encoding="utf-8", errors="ignore").lower()
+                    if "automaticloginenable=true" in txt.replace(" ", ""):
+                        issues.append("Automatic desktop login is enabled (may leave keyring locked and force app sign-outs).")
+                        tips.append("Disable automatic login in OS Settings -> Users so your keyring unlocks cleanly at sign-in.")
+                        break
+            except OSError:
+                pass
     return {
         "rtc_mode": rtc,
         "healthy": len(issues) == 0,
         "issues": issues,
-        "tips": tips,
+        "tips": tips + (["Ensure Windows also has UTC clock enabled ('Fix Clock (UTC)' in the Windows app) so shutdown never shifts the clock."] if rtc == "UTC" else []),
         "privacy_note": "PrismCapsule never reads passwords, cookies, Wi-Fi keys, or BitLocker/LUKS keys.",
     }
 

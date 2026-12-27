@@ -83,6 +83,7 @@ async function loadStatus(){
   addPill(`Clock: ${s.sync}`,s.sync==='Synced'?'good':'warn')
   addPill(`Wi-Fi: ${s.wifi}`,s.wifi==='Connected'?'good':'')
   addPill(`Bluetooth: ${s.bluetooth}`)
+  if(s.doctor)addPill(`Session Doctor: ${s.doctor.healthy?'Healthy':'Check Tips'}`,s.doctor.healthy?'good':'warn')
   if(typeof s.esp_free_mb==='number')addPill(`EFI Space: ${s.esp_free_mb} MB free`,s.esp_free_mb>50?'good':'warn')
  }catch{
   $('hero-title').textContent='Reconnecting to PrismBoot…'
@@ -189,6 +190,13 @@ $('btn-cap-save').onclick=async function(){
  loadCapsule()
 }
 $('btn-gh-refresh').onclick=()=>loadGitHub(true)
+if($('btn-copy-win')){
+ $('btn-copy-win').onclick=async()=>{
+  const cmd=$('win-cmd').textContent.trim()
+  try{await navigator.clipboard.writeText(cmd);showToast('Copied! Paste into Windows PowerShell.')}
+  catch{showModal('Copy Windows Installer Command',cmd)}
+ }
+}
 $('btn-refresh').onclick=()=>{loadStatus();showToast('Refreshed!')}
 initToken()
 loadStatus()

@@ -81,11 +81,14 @@ def theme_status(
 
 
 def direct_status(
-    opt: Path = Path('/etc/default/grub.d/zz-prism-direct.cfg'),
+    opt: Path = Path('/etc/default/grub.d/zzz-prism-direct.cfg'),
     hook: Path = Path('/etc/grub.d/99_prism_trial'),
+    legacy_opt: Path = Path('/etc/default/grub.d/zz-prism-direct.cfg'),
 ) -> str:
     if opt.exists():
         return 'Direct PrismBoot policy active'
+    if legacy_opt.exists():
+        return 'Legacy direct policy (click Make Default to upgrade)'
     if hook.exists():
         return 'One-shot GRUB skip hook present'
     return 'Standard GRUB startup'

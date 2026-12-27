@@ -1,4 +1,4 @@
-# PrismBoot Native Graphical Windows Companion (Built-in WPF — Zero Extra Downloads!)
+﻿# PrismBoot Native Graphical Windows Companion (Built-in WPF — Zero Extra Downloads!)
 # Matches the 3D Liquid-Glass Linux app 1:1 with:
 # - Animated Indian tricolor ribbon & dedicated Developer & India page (Kadiyala Manoj · scraper.co.in)
 # - Live GitHub Releases panel & direct update checker
@@ -13,7 +13,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'torislove/PrismBoot'
-$CurrentVersion = '0.6.0'
+$CurrentVersion = '0.6.1'
 $InstallDir = Join-Path $env:LOCALAPPDATA 'PrismBoot'
 $LocalCapsule = Join-Path $InstallDir 'capsule.json'
 $InstalledMarker = Join-Path $InstallDir '.installed'

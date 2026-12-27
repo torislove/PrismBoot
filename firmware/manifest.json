@@ -1,6 +1,6 @@
 {
   "name": "PrismBoot",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "target": "x86_64-uefi",
   "sha256": "05ed8532977b6e00f31742d5e5b3a9cfd04d6f9eaa60719dc148f7bc1fde988e",
   "legacy_sha256": [
