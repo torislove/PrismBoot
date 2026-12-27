@@ -1,7 +1,10 @@
 #!/bin/bash
 cd "$(dirname "$0")" || exit
-action=$(zenity --list --width=650 --height=520 --title='PrismBoot Controls' --text='Nothing restarts automatically. Select a maintenance action.' --column=Action 'Open live status' 'Install centered GRUB theme and maintenance controls' 'Windows for one GRUB start' 'Windows for three GRUB starts' 'Ubuntu for one GRUB start' 'Ubuntu for three GRUB starts' 'Cancel maintenance' 'Restore previous theme and remove controls') || exit
+action=$(zenity --list --width=650 --height=520 --title='PrismBoot Controls' --text='Nothing restarts automatically. Select a maintenance action.' --column=Action 'Animated startup' 'Open live status' 'Add animated GRUB test' 'Remove animated GRUB test' 'Install centered GRUB theme and maintenance controls' 'Windows for one GRUB start' 'Windows for three GRUB starts' 'Ubuntu for one GRUB start' 'Ubuntu for three GRUB starts' 'Cancel maintenance' 'Restore previous theme and remove controls') || exit
 case "$action" in
+ Animated*) exec ./direct.sh;;
+ Add*) exec ./firmware/test-menu.sh add;;
+ Remove*) exec ./firmware/test-menu.sh remove;;
  Open*) xdg-open http://127.0.0.1:8786/;exit;;
  Install*) op=install;;
  Windows*one*) op=windows1;;
