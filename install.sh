@@ -12,15 +12,17 @@ DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 
 INSTALL_DESKTOP=1
 ENABLE_SERVICE=1
+ENABLE_RECONNECT=0
 DEV_MODE=0
 
 for arg in "$@"; do
   case "$arg" in
     --no-desktop) INSTALL_DESKTOP=0 ;;
     --no-service) ENABLE_SERVICE=0 ;;
+    --with-reconnect) ENABLE_RECONNECT=1 ;;
     --dev) DEV_MODE=1 ;;
     -h|--help)
-      echo "Usage: bash install.sh [--no-desktop] [--no-service] [--dev]"
+      echo "Usage: bash install.sh [--no-desktop] [--no-service] [--with-reconnect] [--dev]"
       exit 0
       ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
@@ -54,8 +56,8 @@ else
   mkdir -p "$APP_DIR"
   for item in \
     README.md LICENSE CONTRIBUTING.md SECURITY.md \
-    index.html live.py live.js health.py prism_core.py prism_grub.py prism_service.py direct.py \
-    apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh uninstall.sh \
+    index.html live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py direct.py \
+    install.sh install-windows.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
     help.grub maintenance.grub power.grub trial.grub \
     assets docs firmware theme tests systemd; do
     if [[ -e "$SRC/$item" ]]; then
@@ -67,7 +69,7 @@ else
   find "$APP_DIR" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
   chmod +x "$APP_DIR/prismboot-launcher.sh" "$APP_DIR/apply.sh" "$APP_DIR/controls.sh" \
            "$APP_DIR/direct.sh" "$APP_DIR/restore-standard-grub.sh" "$APP_DIR/prism_grub.py" \
-           "$APP_DIR/prism_service.py" "$APP_DIR/uninstall.sh" 2>/dev/null || true
+           "$APP_DIR/prism_service.py" "$APP_DIR/prism_reconnect.py" "$APP_DIR/uninstall.sh" 2>/dev/null || true
 fi
 
 cat > "$BIN_HOME/prismboot" <<EOF
@@ -99,6 +101,12 @@ if (( ENABLE_SERVICE )) && command -v systemctl >/dev/null 2>&1; then
   cp "$APP_DIR/systemd/prismboot-live.service" "$CONFIG_HOME/systemd/user/prismboot-live.service"
   systemctl --user daemon-reload 2>/dev/null || true
   systemctl --user enable --now prismboot-live.service 2>/dev/null || true
+  if (( ENABLE_RECONNECT )) && [[ -f "$APP_DIR/systemd/prismboot-reconnect.service" ]]; then
+    cp "$APP_DIR/systemd/prismboot-reconnect.service" "$CONFIG_HOME/systemd/user/prismboot-reconnect.service"
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable prismboot-reconnect.service 2>/dev/null || true
+    echo "  Post-login reconnect:    enabled (Wi-Fi & trusted Bluetooth)"
+  fi
 fi
 
 echo ""

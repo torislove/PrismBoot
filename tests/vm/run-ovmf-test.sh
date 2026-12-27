@@ -24,10 +24,10 @@ mformat -i "$img" -F ::
 mmd -i "$img" ::/EFI ::/EFI/BOOT ::/EFI/PrismBoot
 mcopy -i "$img" firmware/target/Prism.efi ::/EFI/BOOT/BOOTX64.EFI
 
-echo "Launching QEMU/OVMF headless smoke test (10s timeout)..."
-timeout 10 qemu-system-x86_64 \
-  -machine q35 -m 256M -nographic -serial stdio -monitor none \
+echo "Launching QEMU/OVMF headless smoke test (8s timeout)..."
+timeout -k 3 8 qemu-system-x86_64 \
+  -machine q35 -m 256M -display none -serial file:"$tmp/serial.log" -monitor none \
   -drive "if=pflash,format=raw,readonly=on,file=$OVMF" \
-  -drive "format=raw,file=$img" || true
+  -drive "format=raw,file=$img" </dev/null >/dev/null 2>&1 || true
 
 echo "QEMU/OVMF smoke test completed."

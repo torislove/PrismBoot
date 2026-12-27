@@ -1,0 +1,354 @@
+#ifndef PRISM_GLASS_H
+#define PRISM_GLASS_H
+
+#include <stdint.h>
+#include "prism_assets.h"
+
+/*
+ * Real-time 3D Liquid-Glass compositor & proportional anti-aliased Lato renderer.
+ * Pure freestanding C (zero stdlib dependencies) — works identically on UEFI & host tests.
+ */
+
+typedef struct {
+    int8_t   x_off;
+    int8_t   y_off;
+    uint8_t  w;
+    uint8_t  h;
+    uint8_t  advance;
+    uint8_t  pad;
+    uint16_t offset;
+} PrismGlyph;
+
+typedef struct {
+    const uint8_t    *base;
+    uint16_t          line_height;
+    uint16_t          glyph_count;
+    const PrismGlyph *glyphs;
+    const uint8_t    *pixels;
+} PrismAAFont;
+
+static inline int prism_aa_font_init(PrismAAFont *f, const uint8_t *blob, uint32_t len) {
+    if (!f || !blob || len < 8 + 95 * 8) return 0;
+    if (blob[0] != 'P' || blob[1] != 'A' || blob[2] != 'F' || blob[3] != '1') return 0;
+    f->base = blob;
+    f->line_height = (uint16_t)(blob[4] | (blob[5] << 8));
+    f->glyph_count = (uint16_t)(blob[6] | (blob[7] << 8));
+    if (f->glyph_count != 95) return 0;
+    f->glyphs = (const PrismGlyph *)(blob + 8);
+    f->pixels = blob + 8 + 95 * 8;
+    return 1;
+}
+
+static inline int32_t prism_aa_width(const PrismAAFont *f, const char *s) {
+    if (!f || !s) return 0;
+    int32_t w = 0;
+    while (*s) {
+        unsigned char c = (unsigned char)*s++;
+        if (c < 32 || c > 126) c = '?';
+        w += f->glyphs[c - 32].advance;
+    }
+    return w;
+}
+
+static inline void prism_aa_draw(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    const PrismAAFont *f,
+    int32_t x, int32_t y, const char *s,
+    uint8_t r, uint8_t g, uint8_t b, uint8_t alpha_scale
+) {
+    if (!f || !s || !fb) return;
+    int32_t cx = x;
+    while (*s) {
+        unsigned char c = (unsigned char)*s++;
+        if (c < 32 || c > 126) c = '?';
+        const PrismGlyph *gl = &f->glyphs[c - 32];
+        const uint8_t *src = f->pixels + gl->offset;
+        for (uint32_t row = 0; row < gl->h; row++) {
+            int32_t gy = y + gl->y_off + (int32_t)row;
+            if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (uint32_t col = 0; col < gl->w; col++) {
+                uint8_t a = src[row * gl->w + col];
+                if (a == 0) continue;
+                int32_t gx = cx + gl->x_off + (int32_t)col;
+                if (gx < 0 || gx >= (int32_t)fw) continue;
+                uint8_t eff = (alpha_scale == 255) ? a : (uint8_t)((a * alpha_scale) / 255u);
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                prism_blend_pixel(dst, b, g, r, eff);
+            }
+        }
+        cx += gl->advance;
+    }
+}
+
+/* Integer squircle distance check (smooth rounded rectangle with AA edge coverage 0..255). */
+static inline uint8_t prism_rounded_mask(int32_t px, int32_t py, int32_t w, int32_t h, int32_t r) {
+    int32_t dx = 0, dy = 0;
+    if (px < r) dx = r - px;
+    else if (px >= w - r) dx = px - (w - r - 1);
+    if (py < r) dy = r - py;
+    else if (py >= h - r) dy = py - (h - r - 1);
+    if (dx == 0 && dy == 0) return 255;
+    int32_t d2 = dx * dx + dy * dy;
+    int32_t r2 = r * r;
+    int32_t ro2 = (r + 1) * (r + 1);
+    if (d2 <= r2) return 255;
+    if (d2 >= ro2) return 0;
+    int32_t span = ro2 - r2;
+    return (uint8_t)((ro2 - d2) * 255 / span);
+}
+
+/* Draw frosted translucent rounded pill (for status bar, Press Enter CTA, hotkey dock). */
+static inline void prism_draw_pill(
+    uint8_t *fb, uint32_t fw, uint32_t fh,
+    int32_t x, int32_t y, int32_t w, int32_t h,
+    uint8_t fr, uint8_t fg, uint8_t fb_col, uint8_t fill_a,
+    uint8_t br, uint8_t bg, uint8_t bb, uint8_t border_a
+) {
+    int32_t r = h / 2;
+    for (int32_t py = 0; py < h; py++) {
+        int32_t gy = y + py;
+        if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (int32_t px = 0; px < w; px++) {
+            int32_t gx = x + px;
+            if (gx < 0 || gx >= (int32_t)fw) continue;
+            uint8_t m = prism_rounded_mask(px, py, w, h, r);
+            if (m == 0) continue;
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+            int32_t dx = 0, dy = 0;
+            if (px < r) dx = r - px;
+            else if (px >= w - r) dx = px - (w - r - 1);
+            if (py < r) dy = r - py;
+            else if (py >= h - r) dy = py - (h - r - 1);
+            int is_border = (px == 0 || px == w - 1 || py == 0 || py == h - 1 ||
+                             (dx * dx + dy * dy >= (r - 1) * (r - 1)));
+            if (is_border) {
+                prism_blend_pixel(dst, bb, bg, br, (uint8_t)((border_a * m) / 255u));
+            } else {
+                uint8_t a = (uint8_t)((fill_a * m) / 255u);
+                prism_blend_pixel(dst, fb_col, fg, fr, a);
+                /* Subtle top specular gleam */
+                if (py < h / 2 && fill_a < 230) {
+                    uint8_t sp = (uint8_t)((26 * (h / 2 - py) / (h / 2)) * m / 255u);
+                    prism_blend_pixel(dst, 255, 245, 230, sp);
+                }
+            }
+        }
+    }
+}
+
+/*
+ * Draw a true 3D Liquid-Glass card:
+ *  - Soft floating drop shadow beneath card
+ *  - Brand-colored ambient outer glow when selected
+ *  - Frosted translucent glass body (samples blurred bg_cache so aurora refracts!)
+ *  - Animated diagonal moving specular sheen
+ *  - Multi-layer crisp 3D optical rim highlight
+ */
+static inline void prism_draw_liquid_card(
+    uint8_t *fb, const uint8_t *bg_cache, uint32_t fw, uint32_t fh,
+    int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius,
+    uint8_t accent_r, uint8_t accent_g, uint8_t accent_b,
+    int selected, int high_contrast, int unavailable,
+    int32_t sheen_phase /* 0..1000 animated light sweep across card */
+) {
+    /* 1. Soft seamless 3D drop shadow + selected brand halo (fades to 0 inside pad!) */
+    if (!high_contrast) {
+        int32_t halo_r = 28;
+        int32_t shad_r = 22;
+        int32_t sh_off_y = selected ? 14 : 8;
+        int32_t pad_x = 34;
+        int32_t pad_t = 34;
+        int32_t pad_b = sh_off_y + shad_r + 6;
+        for (int32_t py = -pad_t; py < h + pad_b; py++) {
+            int32_t gy = y + py;
+            if (gy < 0 || gy >= (int32_t)fh) continue;
+            for (int32_t px = -pad_x; px < w + pad_x; px++) {
+                int32_t gx = x + px;
+                if (gx < 0 || gx >= (int32_t)fw) continue;
+                /* Exact rounded-rect exterior distance */
+                int32_t ix = (px < radius) ? radius : ((px >= w - radius) ? (w - radius - 1) : px);
+                int32_t iy = (py < radius) ? radius : ((py >= h - radius) ? (h - radius - 1) : py);
+                int32_t ex = px - ix, ey = py - iy;
+                int32_t edist2 = ex * ex + ey * ey;
+                if (edist2 <= radius * radius) continue; /* inside card body */
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+
+                /* Selected brand aura fades smoothly (quadratic) to 0 at halo_r */
+                if (selected) {
+                    int32_t outer = radius + halo_r;
+                    if (edist2 < outer * outer) {
+                        int32_t max_d = outer * outer - radius * radius;
+                        int32_t rem = outer * outer - edist2;
+                        int32_t norm = rem * 255 / max_d;
+                        uint8_t ga = (uint8_t)((norm * norm * 62) / (255 * 255));
+                        if (ga > 0) prism_blend_pixel(dst, accent_b, accent_g, accent_r, ga);
+                    }
+                }
+
+                /* Floating soft drop shadow shifted downward, fades quadratically to 0 */
+                int32_t sy = py - sh_off_y;
+                int32_t siy = (sy < radius) ? radius : ((sy >= h - radius) ? (h - radius - 1) : sy);
+                int32_t sey = sy - siy;
+                int32_t sdist2 = ex * ex + sey * sey;
+                int32_t s_outer = radius + shad_r;
+                if (sdist2 < s_outer * s_outer && sdist2 > (radius - 4) * (radius - 4)) {
+                    int32_t s_inner = radius > 4 ? radius - 4 : 0;
+                    int32_t max_sd = s_outer * s_outer - s_inner * s_inner;
+                    int32_t srem = s_outer * s_outer - sdist2;
+                    int32_t snorm = srem * 255 / max_sd;
+                    uint8_t sa = (uint8_t)((snorm * snorm * (selected ? 115 : 80)) / (255 * 255));
+                    if (sa > 0) prism_blend_pixel(dst, 6, 3, 2, sa);
+                }
+            }
+        }
+    }
+
+    /* 2. Frosted refracted glass interior + moving specular sheen + 3D rim */
+    int32_t sheen_cx = -w / 2 + ((w * 2) * sheen_phase) / 1000;
+    for (int32_t py = 0; py < h; py++) {
+        int32_t gy = y + py;
+        if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (int32_t px = 0; px < w; px++) {
+            int32_t gx = x + px;
+            if (gx < 0 || gx >= (int32_t)fw) continue;
+            uint8_t mask = prism_rounded_mask(px, py, w, h, radius);
+            if (mask == 0) continue;
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+
+            if (high_contrast) {
+                int32_t dx = 0, dy = 0;
+                if (px < radius) dx = radius - px;
+                else if (px >= w - radius) dx = px - (w - radius - 1);
+                if (py < radius) dy = radius - py;
+                else if (py >= h - radius) dy = py - (h - radius - 1);
+                int bw = selected ? 4 : 2;
+                int border = (px < bw || px >= w - bw || py < bw || py >= h - bw ||
+                              (dx * dx + dy * dy >= (radius - bw) * (radius - bw)));
+                if (border) {
+                    dst[0] = selected ? 0 : 190;
+                    dst[1] = selected ? 255 : 190;
+                    dst[2] = selected ? 255 : 190;
+                    dst[3] = 255;
+                } else {
+                    dst[0] = 6; dst[1] = 6; dst[2] = 6; dst[3] = 255;
+                }
+                continue;
+            }
+
+            /* Real frosted backdrop refraction: 5-tap wide blur sample from bg_cache */
+            int32_t sx0 = gx - 10; if (sx0 < 0) sx0 = 0;
+            int32_t sx1 = gx + 10; if (sx1 >= (int32_t)fw) sx1 = (int32_t)fw - 1;
+            int32_t sy0 = gy - 10; if (sy0 < 0) sy0 = 0;
+            int32_t sy1 = gy + 10; if (sy1 >= (int32_t)fh) sy1 = (int32_t)fh - 1;
+            const uint8_t *p0 = bg_cache + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+            const uint8_t *p1 = bg_cache + ((uint32_t)gy * fw + (uint32_t)sx0) * 4;
+            const uint8_t *p2 = bg_cache + ((uint32_t)gy * fw + (uint32_t)sx1) * 4;
+            const uint8_t *p3 = bg_cache + ((uint32_t)sy0 * fw + (uint32_t)gx) * 4;
+            const uint8_t *p4 = bg_cache + ((uint32_t)sy1 * fw + (uint32_t)gx) * 4;
+            uint32_t rb = (p0[0] + p1[0] + p2[0] + p3[0] + p4[0]) / 5u;
+            uint32_t rg = (p0[1] + p1[1] + p2[1] + p3[1] + p4[1]) / 5u;
+            uint32_t rr = (p0[2] + p1[2] + p2[2] + p3[2] + p4[2]) / 5u;
+
+            /* Subtle glass tint + top-left lift */
+            uint8_t base_a = unavailable ? 160 : (selected ? 88 : 138);
+            uint32_t mix_b = (rb * (255u - base_a) + 46u * base_a) / 255u;
+            uint32_t mix_g = (rg * (255u - base_a) + 22u * base_a) / 255u;
+            uint32_t mix_r = (rr * (255u - base_a) + 12u * base_a) / 255u;
+
+            /* Diagonal top-left frosted specular wash */
+            int32_t grad = (w - px) + (h - py);
+            int32_t gmax = w + h;
+            uint32_t spec = (uint32_t)((grad * (selected ? 52 : 28)) / gmax);
+            mix_r += spec; mix_g += spec; mix_b += (spec * 115u) / 100u;
+
+            /* Animated moving specular glass sheen ribbon on selected card */
+            if (selected) {
+                int32_t diag = px + py / 2 - sheen_cx;
+                if (diag < 0) diag = -diag;
+                if (diag < 58) {
+                    uint32_t sh = (uint32_t)((58 - diag) * 58 / 58);
+                    mix_r += sh; mix_g += sh; mix_b += (sh * 112u) / 100u;
+                }
+            }
+
+            /* Brand-tinted inner glow at bottom */
+            if (!unavailable && py > h / 2) {
+                uint32_t ba = (uint32_t)((py - h / 2) * (selected ? 44 : 18) / (h / 2));
+                mix_r = (mix_r * (255u - ba) + accent_r * ba) / 255u;
+                mix_g = (mix_g * (255u - ba) + accent_g * ba) / 255u;
+                mix_b = (mix_b * (255u - ba) + accent_b * ba) / 255u;
+            }
+
+            if (mix_r > 255) mix_r = 255;
+            if (mix_g > 255) mix_g = 255;
+            if (mix_b > 255) mix_b = 255;
+
+            /* Optical 3D border rim */
+            int32_t dx = 0, dy = 0;
+            if (px < radius) dx = radius - px;
+            else if (px >= w - radius) dx = px - (w - radius - 1);
+            if (py < radius) dy = radius - py;
+            else if (py >= h - radius) dy = py - (h - radius - 1);
+            int32_t d2 = dx * dx + dy * dy;
+            int32_t bw = selected ? 3 : 2;
+            int is_outer = (px < bw || px >= w - bw || py < bw || py >= h - bw ||
+                            (dx > 0 && dy > 0 && d2 >= (radius - bw) * (radius - bw)));
+            int is_inner = (px == bw || py == bw);
+
+            uint8_t fr = (uint8_t)mix_r, fg = (uint8_t)mix_g, fbv = (uint8_t)mix_b;
+            if (is_outer) {
+                if (unavailable) { fr = 128; fg = 132; fbv = 148; }
+                else if (selected) {
+                    /* Blend crisp white top-left highlight with accent rim */
+                    uint32_t t = (uint32_t)((px + py) * 180 / (w + h));
+                    fr = (uint8_t)((245u * (255u - t) + accent_r * t) / 255u);
+                    fg = (uint8_t)((252u * (255u - t) + accent_g * t) / 255u);
+                    fbv = (uint8_t)((255u * (255u - t) + accent_b * t) / 255u);
+                } else {
+                    fr = 158; fg = 185; fbv = 218;
+                }
+            } else if (is_inner && selected) {
+                fr = (uint8_t)((fr + 255) / 2);
+                fg = (uint8_t)((fg + 255) / 2);
+                fbv = (uint8_t)((fbv + 255) / 2);
+            }
+            prism_blend_pixel(dst, fbv, fg, fr, mask);
+        }
+    }
+}
+
+/* Draw crisp glowing vector PrismBoot prism mark (layered cyan/violet glass). */
+static inline void prism_draw_logo(uint8_t *fb, uint32_t fw, uint32_t fh, int32_t cx, int32_t cy, int32_t sz) {
+    /* Soft outer cyan glow behind prism */
+    int32_t gr = sz + 14;
+    for (int32_t dy = -gr; dy <= gr; dy++) {
+        int32_t gy = cy + dy;
+        if (gy < 0 || gy >= (int32_t)fh) continue;
+        for (int32_t dx = -gr; dx <= gr; dx++) {
+            int32_t gx = cx + dx;
+            if (gx < 0 || gx >= (int32_t)fw) continue;
+            int32_t d2 = dx * dx + dy * dy;
+            if (d2 >= gr * gr) continue;
+            int32_t rem = gr * gr - d2;
+            uint8_t ga = (uint8_t)((rem * 44) / (gr * gr));
+            if (ga > 0) prism_blend_pixel(fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4, 255, 226, 118, ga);
+        }
+    }
+    for (int32_t dy = -sz; dy <= sz; dy++) {
+        int32_t gy = cy + dy;
+        if (gy < 0 || gy >= (int32_t)fh) continue;
+        float t = (float)(dy + sz) / (float)(2 * sz);
+        int32_t half = (int32_t)(t * sz * 0.96f);
+        for (int32_t dx = -half; dx <= half; dx++) {
+            int32_t gx = cx + dx;
+            if (gx < 0 || gx >= (int32_t)fw) continue;
+            uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+            int edge = (dx <= -half + 2 || dx >= half - 2 || dy >= sz - 2);
+            if (edge) prism_blend_pixel(dst, 255, 244, 154, 255);
+            else if (t > 0.42f && dx > -half / 2 && dx < half / 2) prism_blend_pixel(dst, 255, 165, 198, 220);
+            else prism_blend_pixel(dst, 255, 228, 108, 72);
+        }
+    }
+}
+
+#endif /* PRISM_GLASS_H */

@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
     uint16_t isz = (uint16_t)(pak[8] | (pak[9] << 8));
     uint16_t icnt = (uint16_t)(pak[10] | (pak[11] << 8));
     uint32_t blen = prz1_u32(pak + 12);
-    assert(bw == 320 && bh == 180 && isz == 72 && icnt >= 10);
+    assert(bw == 384 && bh == 216 && isz == 104 && icnt >= 15);
 
     uint32_t bg_cap = (uint32_t)bw * bh * 3;
     uint8_t *bg_rgb = (uint8_t *)malloc(bg_cap);
@@ -92,18 +92,21 @@ int main(int argc, char **argv) {
     free(fb);
     free(bg_rgb);
 
-    /* Decompress every icon in container */
+    /* Decompress every entry (icons + anti-aliased Lato font atlases) */
     uint32_t icap = (uint32_t)isz * isz * 4;
-    uint8_t *ibuf = (uint8_t *)malloc(icap);
     for (uint16_t i = 0; i < icnt; i++) {
         const uint8_t *ent = pak + 16 + i * 24;
         uint32_t off = prz1_u32(ent + 16);
         uint32_t len = prz1_u32(ent + 20);
+        uint32_t raw_sz = prz1_u32(pak + off + 4);
+        uint8_t *ebuf = (uint8_t *)malloc(raw_sz);
+        assert(ebuf != NULL);
         uint32_t dec = 0;
-        assert(prz1_decompress(pak + off, len, ibuf, icap, &dec) == 1);
-        assert(dec == icap);
+        assert(prz1_decompress(pak + off, len, ebuf, raw_sz, &dec) == 1);
+        assert(dec == raw_sz);
+        if (ent[0] != '@') assert(dec == icap);
+        free(ebuf);
     }
-    free(ibuf);
     free(pak);
 
     printf("C firmware core tests passed (state CRC32, conf parser, %u icons + backdrop decoded)\n", icnt);

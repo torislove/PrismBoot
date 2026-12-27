@@ -10,7 +10,9 @@ DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user disable --now prismboot-live.service 2>/dev/null || true
-  rm -f "$CONFIG_HOME/systemd/user/prismboot-live.service"
+  systemctl --user disable prismboot-reconnect.service 2>/dev/null || true
+  rm -f "$CONFIG_HOME/systemd/user/prismboot-live.service" \
+        "$CONFIG_HOME/systemd/user/prismboot-reconnect.service"
   systemctl --user daemon-reload 2>/dev/null || true
 fi
 

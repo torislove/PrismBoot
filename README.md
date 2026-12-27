@@ -2,7 +2,12 @@
 <h1 align="center">PrismBoot</h1>
 <p align="center">Free, open-source multi-boot manager for Windows and Linux. Choose your OS. Keep a way back.</p>
 
-**Open-source · Apache-2.0 · Linux & Windows · Multi-distro UEFI**
+<p align="center">
+  <img src="docs/boot-preview.png" width="49%" alt="PrismBoot 3D Liquid-Glass UEFI Menu (OVMF)">
+  <img src="docs/boot-help.png" width="49%" alt="PrismBoot Features & Controls Modal (OVMF)">
+</p>
+
+**Open-source · Apache-2.0 · Linux & Windows · Multi-distro UEFI · 915 KB `Prism.efi`**
 
 PrismBoot helps anyone who switches between Windows and Linux (Ubuntu, Debian, Fedora, Arch, Linux Mint, openSUSE, Pop!_OS, Manjaro, NixOS, Rocky, AlmaLinux, Gentoo, Kali, elementary OS):
 
@@ -14,7 +19,8 @@ PrismBoot helps anyone who switches between Windows and Linux (Ubuntu, Debian, F
 ## Quick install (Linux — any user, no root required)
 
 ```bash
-bash install.sh
+bash install.sh                  # dashboard, GRUB theme/CLI, Desktop shortcut
+bash install.sh --with-reconnect # also enables post-login Wi-Fi & trusted BT reconnect
 ```
 
 This installs PrismBoot into `~/.local/share/prismboot`, adds the `prismboot` command to `~/.local/bin`, creates the **PrismBoot** app menu & Desktop shortcut, and starts the read-only local dashboard at `http://127.0.0.1:8786/`. It **never** modifies `/boot` or EFI entries.
@@ -39,7 +45,9 @@ Open [index.html](index.html) directly in any browser to try the zero-write dual
 
 ## Windows companion
 
-Run [PrismBoot-Status.cmd](PrismBoot-Status.cmd) on Windows (no installation required) to check Windows Update / CBS pending reboots, UTC hardware clock (`RealTimeIsUniversal`), Fast Startup state, Linux GPT partitions, and UEFI firmware entries (elevated).
+Run `install-windows.ps1` (no admin required) to install the Windows companion with Desktop & Start Menu shortcuts, or launch [PrismBoot-Status.cmd](PrismBoot-Status.cmd) directly. Checks Windows Update / CBS pending reboots, UTC hardware clock (`RealTimeIsUniversal`), Fast Startup state, Linux GPT partitions, and UEFI firmware entries (elevated).
+
+> **Note:** Pre-boot UEFI firmware runs before OS drivers load, so Wi-Fi/Bluetooth auto-reconnect and NTP clock sync run automatically *after sign-in* via the OS companion rather than inside firmware.
 
 ## Documentation
 

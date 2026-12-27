@@ -1,0 +1,10 @@
+[Unit]
+Description=PrismBoot Post-Login Wi-Fi & Trusted Bluetooth Reconnect
+After=default.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/.local/share/prismboot/prism_reconnect.py --delay 3
+
+[Install]
+WantedBy=default.target
