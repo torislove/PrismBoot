@@ -9,7 +9,7 @@
 extern uint8_t _binary_art_pak_start[];
 
 #define MAX_ENTRIES 20
-#define CARDS_PER_PAGE 4
+#define CARDS_PER_PAGE 6
 #define OS_IND_BOOT_TO_FW_UI 0x0000000000000001ULL
 
 static EFI_GUID gEfiGlobalVarGuid = EFI_GLOBAL_VARIABLE;
@@ -142,8 +142,10 @@ static EFI_STATUS write_file_on_fs(EFI_FILE_PROTOCOL *root, const CHAR16 *path, 
 static void add_entry_unique(BootEntry *entries, uint32_t *count, const BootEntry *cand) {
     if (*count >= MAX_ENTRIES) return;
     for (uint32_t i = 0; i < *count; i++) {
-        if (entries[i].kind == cand->kind && entries[i].fs_handle == cand->fs_handle &&
-            prism_ci_eq(entries[i].loader_ascii, cand->loader_ascii)) return;
+        if (entries[i].kind != cand->kind) continue;
+        if (entries[i].fs_handle == cand->fs_handle &&
+            (prism_ci_eq(entries[i].loader_ascii, cand->loader_ascii) ||
+             (cand->kind == ENTRY_EFI_LOADER && prism_ci_eq(entries[i].label, cand->label)))) return;
     }
     entries[*count] = *cand; (*count)++;
 }
@@ -249,15 +251,21 @@ static void compute_layout(uint32_t fw, uint32_t fh, uint32_t count, uint32_t se
     L->start = L->page * CARDS_PER_PAGE;
     L->visible = (count > L->start) ? (count - L->start) : 0;
     if (L->visible > CARDS_PER_PAGE) L->visible = CARDS_PER_PAGE;
-    /* True proportional HiDPI scaling so cards & icons look HUGE and BOLD on 1080p/2560x1600/4K! */
-    int32_t max_w_cap = (int32_t)(fw * (L->visible <= 2 ? 32 : (L->visible == 3 ? 25 : 21)) / 100);
-    if (max_w_cap < 210) max_w_cap = 210;
-    if (max_w_cap > 560) max_w_cap = 560;
-    L->card_w = max_w_cap;
-    L->card_h = (int32_t)(L->card_w * 114 / 100);
-    if (L->card_h > (int32_t)(fh * 56 / 100)) L->card_h = (int32_t)(fh * 56 / 100);
-    L->gap = (int32_t)(fw / 42);
-    if (L->gap < 18) L->gap = 18;
+    L->gap = (int32_t)(fw / 56);
+    if (L->gap < 14) L->gap = 14;
+    if (L->gap > 28) L->gap = 28;
+    int32_t margin = (int32_t)(fw / 22);
+    if (margin < 24) margin = 24;
+    int32_t avail_w = (int32_t)fw - margin * 2 - ((int32_t)L->visible - 1) * L->gap;
+    int32_t card_w = (L->visible > 0) ? (avail_w / (int32_t)L->visible) : 260;
+    int32_t cap_w = (L->visible <= 2) ? 420 : ((L->visible <= 4) ? 340 : ((L->visible == 5) ? 300 : 256));
+    if (card_w > cap_w) card_w = cap_w;
+    if (card_w < 150) card_w = 150;
+    L->card_w = card_w;
+    L->card_h = (int32_t)(L->card_w * 116 / 100);
+    int32_t max_h = (int32_t)(fh * 54 / 100);
+    if (L->card_h > max_h) L->card_h = max_h;
+    if (L->card_h < 220) L->card_h = 220;
     int32_t total_w = (int32_t)L->visible * L->card_w + ((int32_t)L->visible - 1) * L->gap;
     L->start_x = ((int32_t)fw - total_w) / 2;
     L->base_y = (int32_t)(fh / 2) - L->card_h / 2 - 4;
@@ -292,14 +300,15 @@ static void draw_card_contents(
     if (ae && icon_scratch) {
         uint32_t raw_len = 0, cap = (uint32_t)hdr->icon_sz * hdr->icon_sz * 4;
         if (prz1_decompress(pak_base + ae->offset, ae->length, icon_scratch, cap, &raw_len)) {
-            /* Bold, huge, crisp OS icon filling 62% of card width (up to 300px on HiDPI!) */
-            uint32_t dst_sz = (uint32_t)(cw * 62 / 100);
-            uint32_t max_h_icon = (uint32_t)(ch * 56 / 100);
-            if (dst_sz > max_h_icon) dst_sz = max_h_icon;
-            if (dst_sz > 300) dst_sz = 300;
+            /* Bold, crisp OS icon scaled cleanly to fit card above label on both 2-card and 5/6-card rows */
+            uint32_t dst_sz = (uint32_t)(cw * 58 / 100);
+            int32_t avail_ih = ch - 134;
+            if (avail_ih < 64) avail_ih = 64;
+            if (dst_sz > (uint32_t)avail_ih) dst_sz = (uint32_t)avail_ih;
+            if (dst_sz > 280) dst_sz = 280;
             blit_icon_bgra(buf, fw, fh, icon_scratch, hdr->icon_sz,
                            cx + (cw - (int32_t)dst_sz) / 2,
-                           cy + (int32_t)(ch * 9 / 100),
+                           cy + 16 + ((avail_ih - (int32_t)dst_sz) / 2),
                            dst_sz, !e->available);
         }
     }

@@ -13,7 +13,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'torislove/PrismBoot'
-$CurrentVersion = '0.7.0'
+$CurrentVersion = '0.7.1'
 $InstallDir = Join-Path $env:LOCALAPPDATA 'PrismBoot'
 $LocalCapsule = Join-Path $InstallDir 'capsule.json'
 $InstalledMarker = Join-Path $InstallDir '.installed'
