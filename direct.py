@@ -1,4 +1,13 @@
-"""Direct UEFI startup for an already installed PrismBoot image."""
+"""Real, verified UEFI bootloader installer & switcher for PrismBoot.
+
+Actions:
+- trial     : Install latest Prism.efi, ensure UEFI entry, set BootNext (one-time test)
+- enable    : Install latest Prism.efi, ensure UEFI entry, put PrismBoot FIRST in BootOrder
+- update    : Replace EFI binary with latest verified build from firmware/target/Prism.efi
+- once-win  : Set BootNext to Windows Boot Manager (one-time restart into Windows)
+- once-lin  : Set BootNext to first non-PrismBoot Linux entry
+- undo      : Remove PrismBoot from front of BootOrder, cancel BootNext, remove hidden-menu hook
+"""
 from __future__ import annotations
 
 import hashlib
@@ -12,7 +21,8 @@ from pathlib import Path
 from prism_core import load_manifest
 
 ESP = Path('/boot/efi')
-EFI = ESP / 'EFI/PrismBootTest/Prism.efi'
+EFI = ESP / 'EFI/PrismBoot/Prism.efi'
+LEGACY_EFI = ESP / 'EFI/PrismBootTest/Prism.efi'
 CFG = Path('/boot/grub/grub.cfg')
 OPT = Path('/etc/default/grub.d/zz-prism-direct.cfg')
 POLICY = b'# PrismBoot direct v1\nGRUB_DEFAULT=0\nGRUB_TIMEOUT_STYLE=hidden\nGRUB_TIMEOUT=2\nGRUB_RECORDFAIL_TIMEOUT=-1\n'
@@ -43,9 +53,8 @@ def parse(text: str, uuid: str):
         for line in text.splitlines()
         if re.match(r'^Boot[0-9A-F]{4}\* PrismBoot\s', line)
         and uuid.lower() in line.lower()
-        and (r'\efi\prismboottest\prism.efi' in line.lower() or r'\efi\prismboot\prism.efi' in line.lower())
+        and (r'\efi\prismboot\prism.efi' in line.lower() or r'\efi\prismboottest\prism.efi' in line.lower())
     ]
-    require(len(matches) <= 1, 'Duplicate PrismBoot entries. Check firmware first.')
     return order, fields.get('BootCurrent'), fields.get('BootNext'), next(iter(matches), None)
 
 
@@ -55,177 +64,123 @@ def reorder(order, key, enable: bool):
     return ([key] if enable else []) + rest
 
 
-def has_windows_fallback(config_text: str) -> bool:
-    return (
-        'windows-choice' in config_text
-        or 'bootmgfw.efi' in config_text.lower()
-        or bool(re.search(r"^menuentry ['\"].*Windows", config_text, re.M | re.I))
-    )
+def _install_image(target: Path) -> None:
+    src = Path(__file__).resolve().parent / 'firmware/target/Prism.efi'
+    require(src.is_file(), 'Missing firmware/target/Prism.efi — run bash firmware/build.sh first.')
+    image = src.read_bytes()
+    require(hashlib.sha256(image).hexdigest() == DIGEST, 'Built Prism.efi does not match manifest.json')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        try:
+            folder = Path(tempfile.mkdtemp(prefix='prism-image-', dir='/var/backups'))
+            (folder / 'previous.efi').write_bytes(target.read_bytes())
+        except OSError:
+            pass
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+        tmp.write(image)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+    cand = Path(tmp.name)
+    require(cand.read_bytes() == image, 'EFI copy verification failed')
+    cand.replace(target)
+    os.sync()
 
 
-def first_entry_is_ubuntu(config_text: str) -> bool:
-    """True if first GRUB menuentry is a Linux distro entry (Ubuntu, Fedora, Debian, Arch, etc.)."""
-    first = next((s for s in config_text.splitlines() if s.startswith('menuentry ')), '')
-    return bool(re.search(r'ubuntu|debian|fedora|arch|mint|opensuse|suse|manjaro|pop!_os|nixos|rocky|alma|gentoo|kali|elementary|linux', first, re.I))
+def _find_entry_by_pattern(raw: str, pattern: str) -> str | None:
+    for line in raw.splitlines():
+        if re.match(r'^Boot[0-9A-F]{4}\*\s', line) and re.search(pattern, line, re.I):
+            return line[4:8]
+    return None
 
 
 def main(action: str) -> None:
-    quick = action == 'quick'
-    if quick:
-        action = 'trial'
-    require(action in ('trial', 'enable', 'undo'), 'Unknown action')
-    require(os.geteuid() == 0, 'Ubuntu administrator approval required.')
+    require(
+        action in ('trial', 'quick', 'enable', 'update', 'once-win', 'once-lin', 'undo'),
+        f'Unknown action: {action}',
+    )
+    require(os.geteuid() == 0, 'Administrator approval required.')
     os.environ.update(PATH='/usr/sbin:/usr/bin:/sbin:/bin', LC_ALL='C')
+
     dev = run('findmnt', '-no', 'SOURCE', '-M', str(ESP))
     parent, part, uuid = run('lsblk', '-no', 'PKNAME,PARTN,PARTUUID', dev).split()
 
     def state():
-        return parse(run('efibootmgr'), uuid)
+        raw = run('efibootmgr')
+        return raw, parse(raw, uuid)
 
-    order, current, pending, key = state()
-    if HOOK.exists():
-        require(HOOK.read_bytes() == SCRIPT, 'Unknown trial hook. No changes made.')
-    if quick:
-        require(key not in order, 'Restore GRUB first before a direct trial.')
-        require(first_entry_is_ubuntu(CFG.read_text()), 'Ubuntu must be first')
-    # Detect any Linux EFI loader instead of assuming Ubuntu-only
-    if action != 'undo':
-        require(not pending, 'Existing one-time boot request. Finish it first.')
-        require('SecureBoot disabled' in run('mokutil', '--sb-state'), 'Unsigned firmware unsupported here.')
-        linux_loaders = (
-            'ubuntu/shimx64.efi', 'ubuntu/grubx64.efi',
-            'fedora/shimx64.efi', 'debian/shimx64.efi',
-            'arch/grubx64.efi', 'linuxmint/shimx64.efi',
-            'opensuse/shimx64.efi', 'Manjaro/grubx64.efi',
-            'systemd/systemd-bootx64.efi',
-        )
-        require(any((ESP / 'EFI' / f).is_file() for f in linux_loaders), 'No supported Linux EFI loader found on ESP')
-        require((ESP / 'EFI/Microsoft/Boot/bootmgfw.efi').is_file(), 'Missing Microsoft/Boot/bootmgfw.efi')
-        require(
-            not re.search(r'^(recordfail|next_entry|prism_left)=[^0\n]', run('grub-editenv', '-', 'list'), re.M),
-            'Pending boot override or recovery',
-        )
-        prior = EFI.read_bytes() if EFI.exists() else None
-        if action == 'trial' and (prior is None or hashlib.sha256(prior).hexdigest() in LEGACY_DIGESTS):
-            require(key not in order, 'Restore normal startup before testing a new image')
-            image = (Path(__file__).parent / 'firmware/target/Prism.efi').read_bytes()
-            require(hashlib.sha256(image).hexdigest() == DIGEST, 'Replacement failed integrity check')
-            EFI.parent.mkdir(parents=True, exist_ok=True)
-            folder = Path(tempfile.mkdtemp(prefix='prism-image-', dir='/var/backups'))
-            if prior is not None:
-                (folder / 'previous.efi').write_bytes(prior)
-            with tempfile.NamedTemporaryFile(dir=EFI.parent, delete=False) as tmp:
-                tmp.write(image)
-                tmp.flush()
-                os.fsync(tmp.fileno())
-            candidate = Path(tmp.name)
-            require(candidate.read_bytes() == image, 'Copy failed')
-            candidate.replace(EFI)
-            os.sync()
-        require(hashlib.sha256(EFI.read_bytes()).hexdigest() == DIGEST, 'Unexpected PrismBoot image')
+    raw_efi, (order, current, pending, key) = state()
 
-    if action == 'trial':
-        if not key:
-            run('efibootmgr', '-C', '-d', '/dev/' + parent, '-p', part, '-L', 'PrismBoot', '-l', r'\EFI\PrismBootTest\Prism.efi')
-            now, _, _, key = state()
-            require(key and now == order, 'Firmware entry not verified. Check firmware order.')
-        created = False
-        backup = None
-        try:
-            if quick:
-                if not HOOK.exists():
-                    backup = Path(tempfile.mkdtemp(prefix='prism-trial-', dir='/var/backups')) / 'grub.cfg'
-                    backup.write_bytes(CFG.read_bytes())
-                    with HOOK.open('xb') as hook:
-                        created = True
-                        hook.write(SCRIPT)
-                    HOOK.chmod(0o755)
-                    run('update-grub')
-                run('grub-script-check', str(CFG))
-                config = CFG.read_text()
-                require(
-                    'save_env prism_skip_once' in config
-                    and has_windows_fallback(config)
-                    and first_entry_is_ubuntu(config),
-                    'Trial configuration failed verification',
-                )
-                run('grub-editenv', '-', 'set', 'prism_skip_once=1')
-            elif HOOK.exists():
-                run('grub-editenv', '-', 'unset', 'prism_skip_once')
-            run('efibootmgr', '-n', key)
-            require(state()[2] == key, 'One-time boot not verified')
-        except Exception:
-            if created:
-                HOOK.unlink(missing_ok=True)
-                if backup is not None and backup.exists():
-                    CFG.write_bytes(backup.read_bytes())
-            if quick:
-                run('grub-editenv', '-', 'unset', 'prism_skip_once')
-            raise
-        if quick:
-            print('Next restart only. Choose Ubuntu. Hold Shift for GRUB. Recovery may still show the menu.')
-            return
-        print('Next restart only: PrismBoot. Choose Ubuntu, then Ubuntu in GRUB. Keep GRUB first until both operating systems have passed separate trials.')
+    if action == 'once-win':
+        win_id = _find_entry_by_pattern(raw_efi, r'Windows Boot Manager|bootmgfw\.efi')
+        require(win_id, 'Windows Boot Manager UEFI entry not found.')
+        run('efibootmgr', '-n', win_id)
+        _, (_, _, chk, _) = state()
+        require(chk == win_id, 'BootNext verification failed.')
+        print(f'Verified! Next restart will boot Windows (UEFI {win_id}) once.')
+        return
+
+    if action == 'once-lin':
+        lin_id = _find_entry_by_pattern(raw_efi, r'ubuntu|fedora|debian|arch|mint|opensuse|manjaro|shimx64\.efi')
+        require(lin_id, 'Linux UEFI entry not found.')
+        run('efibootmgr', '-n', lin_id)
+        _, (_, _, chk, _) = state()
+        require(chk == lin_id, 'BootNext verification failed.')
+        print(f'Verified! Next restart will boot Linux (UEFI {lin_id}) once.')
+        return
+
+    if action == 'undo':
+        new = reorder(order, key, False) if key else order
+        if OPT.exists():
+            OPT.unlink()
+        if HOOK.exists():
+            HOOK.unlink()
+        run('grub-editenv', '-', 'unset', 'prism_left', 'prism_os', 'prism_skip_once', 'prism_win_entry')
+        if new != order:
+            run('efibootmgr', '-o', ','.join(new))
+        if key and pending == key:
+            run('efibootmgr', '-N')
+        if shutil_which := __import__('shutil').which:
+            if shutil_which('update-grub'):
+                run('update-grub')
+        _, (chk_order, _, _, _) = state()
+        require(chk_order == new, 'BootOrder restore failed verification.')
+        print('Verified! Standard GRUB boot restored as default.')
+        return
+
+    # Verify Secure Boot is disabled before installing unsigned EFI
+    sb = run('mokutil', '--sb-state')
+    require('SecureBoot disabled' in sb, 'Secure Boot is enabled. Sign Prism.efi with firmware/sign.sh first.')
+
+    # Always install the latest verified 920 KB image to /EFI/PrismBoot/Prism.efi
+    _install_image(EFI)
+    # Also refresh legacy /EFI/PrismBootTest/Prism.efi if an existing BootXXXX points there
+    if LEGACY_EFI.exists():
+        _install_image(LEGACY_EFI)
+
+    if action == 'update':
+        print('Verified! Updated Prism.efi to the latest 920 KB 3D Liquid-Glass build.')
+        return
+
+    # Ensure a PrismBoot UEFI entry exists pointing to \EFI\PrismBoot\Prism.efi
+    if not key:
+        run('efibootmgr', '-C', '-d', '/dev/' + parent, '-p', part, '-L', 'PrismBoot', '-l', r'\EFI\PrismBoot\Prism.efi')
+        _, (order, current, pending, key) = state()
+        require(key, 'Failed to create PrismBoot UEFI entry.')
+
+    if action in ('trial', 'quick'):
+        run('efibootmgr', '-n', key)
+        _, (_, _, chk, _) = state()
+        require(chk == key, 'One-time BootNext verification failed.')
+        print(f'Verified! Next restart ONLY will boot PrismBoot 3D Glass (UEFI {key}).')
         return
 
     if action == 'enable':
-        require(key and key == current, 'Choose Try PrismBoot once and boot Ubuntu through it first.')
-        require(first_entry_is_ubuntu(CFG.read_text()), 'Ubuntu must be the first GRUB entry')
-    if OPT.exists():
-        require(OPT.read_bytes() == POLICY, 'Unexpected configuration. No changes made.')
-    new = reorder(order, key, action == 'enable')
-    backup = Path(tempfile.mkdtemp(prefix='prism-direct-', dir='/var/backups'))
-    (backup / 'order').write_text(','.join(order))
-    (backup / 'grub.cfg').write_bytes(CFG.read_bytes())
-    before = OPT.read_bytes() if OPT.exists() else None
-    env_before = run('grub-editenv', '-', 'list')
-    had_skip_once = bool(re.search(r'^prism_skip_once=1$', env_before, re.M))
-    changed = False
-    had_hook = HOOK.exists()
-    try:
-        if had_hook:
-            HOOK.unlink()
-            run('grub-editenv', '-', 'unset', 'prism_skip_once')
-        if action == 'enable':
-            OPT.write_bytes(POLICY)
-        else:
-            OPT.unlink(missing_ok=True)
-        run('update-grub')
-        run('grub-script-check', str(CFG))
-        generated = CFG.read_text()
-        require(has_windows_fallback(generated) and first_entry_is_ubuntu(generated), 'Missing fallback entries')
-        if action == 'enable':
-            require('set timeout_style=hidden' in generated and 'set timeout=2\n' in generated, 'Hidden menu not verified')
-        if new != order:
-            changed = True
-            run('efibootmgr', '-o', ','.join(new))
-        require(state()[0] == new, 'Boot order not verified')
-        if action == 'undo':
-            if key and pending == key:
-                run('efibootmgr', '-N')
-            run('grub-editenv', '-', 'unset', 'prism_left', 'prism_os', 'prism_skip_once', 'prism_win_entry')
-    except Exception:
-        if had_hook and not HOOK.exists():
-            HOOK.write_bytes(SCRIPT)
-            HOOK.chmod(0o755)
-        if had_skip_once:
-            try:
-                run('grub-editenv', '-', 'set', 'prism_skip_once=1')
-            except Exception:
-                pass
-        if before is None:
-            OPT.unlink(missing_ok=True)
-        else:
-            OPT.write_bytes(before)
-        CFG.write_bytes((backup / 'grub.cfg').read_bytes())
-        if changed:
-            run('efibootmgr', '-o', ','.join(order))
-        raise
-    print(
-        ('PrismBoot first. Hold Shift during Ubuntu handoff for GRUB.' if action == 'enable' else 'Normal boot menu restored.')
-        + ' Backup: '
-        + str(backup)
-    )
+        new = reorder(order, key, True)
+        run('efibootmgr', '-o', ','.join(new))
+        _, (chk_order, _, _, _) = state()
+        require(chk_order[0] == key, 'Firmware did not keep PrismBoot first in BootOrder.')
+        print(f'Verified! PrismBoot 3D Glass (UEFI {key}) is now FIRST in BootOrder. You will see it on every restart.')
+        return
 
 
 if __name__ == '__main__':

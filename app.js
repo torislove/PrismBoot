@@ -6,7 +6,7 @@ function showToast(msg,isErr=false){
  t.textContent=msg
  t.className='show'+(isErr?' err':'')
  clearTimeout(window._tt)
- window._tt=setTimeout(()=>{t.className=''},4200)
+ window._tt=setTimeout(()=>{t.className=''},4500)
 }
 function showModal(title,body){
  $('modal-title').textContent=title
@@ -39,37 +39,42 @@ async function loadStatus(){
  try{
   const s=await (await fetch('/status')).json()
   if(!s.entries)return
-  const cur=s.entries.find(e=>e.current)
-  const nxt=s.entries.find(e=>e.once)||s.entries.find(e=>e.first)
+  const first=s.entries.find(e=>e.first)
+  const nxt=s.entries.find(e=>e.once)||first
   const clean=e=>e.label.replace(' Boot Manager','').replace(/^ubuntu$/i,'Ubuntu')
-  $('hero-title').textContent=cur?`Welcome! Running ${clean(cur)}`:(s.distro||'PrismBoot Ready')
-  $('hero-sub').textContent=nxt
-    ?`Next restart goes to ${clean(nxt)}${nxt.once?' (one time only)':''}. Nothing changes unless you click a button below.`
-    :'Everything below explains what it does before making any change.'
+  const prismFirst=first&&/prismboot/i.test(first.label)
+  $('hero-title').textContent=prismFirst
+    ?'PrismBoot 3D is your DEFAULT bootloader!'
+    :`Default bootloader right now: ${first?clean(first):'Unknown'}`
+  $('hero-sub').textContent=prismFirst
+    ?'Every restart will show the 3D Liquid-Glass PrismBoot screen.'
+    :'Click "Make PrismBoot Default" in Card 1 below to see the 3D Glass screen on every restart.'
+  const hb=$('hero-badge')
+  hb.textContent=prismFirst?'PRISMBOOT FIRST':'GRUB IS FIRST'
+  hb.className='badge '+(prismFirst?'b-safe':'b-real')
+
   const row=$('os-row');row.replaceChildren()
   s.entries.forEach(e=>{
-    const chip=el('div','os-chip'+(e.current?' current':''))
+    const chip=el('div','os-chip'+(e.first?' first':''))
     const img=el('img');img.src='/icons/'+iconFor(e.label)+'.png';img.alt=''
     const info=el('div')
     info.append(el('b','',clean(e)))
-    const tag=e.current?'Active right now':e.once?'Starts next (once)':e.first?'Starts first':e.verified?'Boot file verified':'Unverified'
+    const tag=e.once?'Starts next (once)':e.first?'STARTS FIRST':e.current?'Booted this session':e.verified?'Ready':'Unverified'
     info.append(el('span','',tag))
     chip.append(img,info);row.append(chip)
   })
-  if(!s.entries.length)row.append(el('div','os-chip','No readable UEFI entries found.'))
 
   const strip=$('stats-strip');strip.replaceChildren()
   const addPill=(label,cls='')=>strip.append(el('span','stat-pill'+(cls?' '+cls:''),label))
+  addPill(`Prism.efi: ${s.efi_status}`,/Verified/.test(s.efi_status)?'good':'warn')
+  addPill(`GRUB Theme: ${s.theme}`,/active/.test(s.theme)?'good':'warn')
+  addPill(`Secure Boot: ${s.secure_boot}`,s.secure_boot==='Disabled'?'good':'warn')
   addPill(`Clock: ${s.sync}`,s.sync==='Synced'?'good':'warn')
-  addPill(`RTC: ${String(s.rtc_mode||'Unknown').split(' ')[0]}`,/UTC/.test(s.rtc_mode)?'good':'warn')
-  addPill(`Secure Boot: ${s.secure_boot}`,s.secure_boot==='Disabled'?'':'good')
   addPill(`Wi-Fi: ${s.wifi}`,s.wifi==='Connected'?'good':'')
   addPill(`Bluetooth: ${s.bluetooth}`)
-  if(typeof s.esp_free_mb==='number')addPill(`Boot Space: ${s.esp_free_mb} MB free`,s.esp_free_mb>50?'good':'warn')
-  addPill(`GRUB Theme: ${s.theme}`)
-  addPill(`Policy: ${s.boot}`)
+  if(typeof s.esp_free_mb==='number')addPill(`EFI Space: ${s.esp_free_mb} MB free`,s.esp_free_mb>50?'good':'warn')
  }catch{
-  $('hero-title').textContent='Dashboard reconnecting…'
+  $('hero-title').textContent='Reconnecting to PrismBoot…'
  }
 }
 
@@ -81,13 +86,18 @@ async function initToken(){
 }
 
 const CONFIRM_TEXT={
- 'theme-default':'Install the Standard Glass GRUB theme with 23 icons and crisp fonts? A backup is saved first.',
- 'theme-4k':'Install the 4K Big Screen Glass GRUB theme? A backup is saved first.',
- 'theme-compact':'Install the Compact Glass GRUB theme? A backup is saved first.',
- 'theme-hc':'Install the High Contrast (yellow on black) GRUB theme? A backup is saved first.',
- 'theme-restore':'Switch back to your previous GRUB theme?',
- 'timeout-wait':'Set GRUB to wait forever until you pick Windows or Linux?',
- 'restore-grub':'Go back to normal standard GRUB boot? Windows and Linux will NOT be deleted.',
+ 'efi-enable':'Install the latest 920 KB PrismBoot 3D Glass screen and make it FIRST in your UEFI boot order?\n(Your Ubuntu and Windows entries stay safe as fallbacks.)',
+ 'efi-trial':'Install the latest 920 KB PrismBoot 3D Glass screen and try it ONCE on your next restart?',
+ 'efi-update':'Update the Prism.efi file on disk to the latest 920 KB 3D Liquid-Glass build?',
+ 'once-win':'Restart into Windows ONE time on your next reboot?',
+ 'once-lin':'Restart into Linux ONE time on your next reboot?',
+ 'theme-default':'Install the Standard Glass GRUB theme with gfxterm graphics & visible wait menu?',
+ 'theme-4k':'Install the 4K Glass GRUB theme with gfxterm graphics & visible wait menu?',
+ 'theme-compact':'Install the Compact Glass GRUB theme with gfxterm graphics & visible wait menu?',
+ 'theme-hc':'Install the High Contrast GRUB theme with gfxterm graphics & visible wait menu?',
+ 'theme-restore':'Remove the PrismBoot GRUB theme and restore your previous look?',
+ 'timeout-wait':'Set GRUB to wait forever until you choose an OS?',
+ 'restore-grub':'Put standard GRUB back first in UEFI boot order? Windows and Linux will NOT be deleted.',
 }
 
 async function runAction(action,btn){
@@ -101,16 +111,16 @@ async function runAction(action,btn){
     body:JSON.stringify({action})
   })
   const data=await res.json()
-  if(data.modal_title){
-    showModal(data.modal_title,data.output||'Done.')
+  if(data.modal_title && (data.output || !data.ok)){
+    showModal(data.modal_title,data.output||data.message||'Done.')
   }else if(data.ok){
     showToast(data.message||'Done!')
   }else{
     showToast(data.message||'Action did not finish.',true)
   }
-  setTimeout(loadStatus,800)
- }catch(e){
-  showToast('Could not run action — check that PrismBoot service is running.',true)
+  setTimeout(loadStatus,600)
+ }catch{
+  showToast('Could not reach PrismBoot service.',true)
  }finally{
   if(btn)btn.disabled=false
  }
@@ -122,4 +132,4 @@ document.querySelectorAll('[data-act]').forEach(btn=>{
 $('btn-refresh').onclick=()=>{loadStatus();showToast('Refreshed!')}
 initToken()
 loadStatus()
-setInterval(loadStatus,6000)
+setInterval(loadStatus,5000)

@@ -252,17 +252,22 @@ def execute_action(action: str):
 
     # Privileged actions — strictly allowlisted & always invoke native pkexec prompt
     pk_map = {
+        'efi-enable': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'enable'],
+        'efi-trial': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'trial'],
+        'efi-update': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'update'],
+        'once-win': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-win'],
+        'once-lin': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-lin'],
         'theme-default': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'default'],
         'theme-4k': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', '4k'],
         'theme-compact': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'compact'],
         'theme-hc': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'high-contrast'],
         'theme-restore': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'restore-theme'],
         'timeout-wait': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'set-timeout', '-1'],
-        'restore-grub': ['pkexec', '/bin/bash', str(ROOT / 'restore-standard-grub.sh')],
+        'restore-grub': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'undo'],
     }
     if action in pk_map:
         ok, out = _run_cmd(pk_map[action], timeout=120)
-        return {'ok': ok, 'message': out.splitlines()[-1] if out else ('Done!' if ok else 'Cancelled or failed.')}
+        return {'ok': ok, 'modal_title': ('Success' if ok else 'Could Not Apply Change'), 'output': out or ('Done!' if ok else 'Cancelled or failed.'), 'message': out.splitlines()[-1] if out else ('Done!' if ok else 'Cancelled or failed.')}
     return {'ok': False, 'message': 'Unknown action.'}
 
 

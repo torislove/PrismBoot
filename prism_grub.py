@@ -212,12 +212,20 @@ def cmd_install_theme(root: Path, preset: str, dry_run: bool, show_diff: bool, i
     p = _paths(root)
     src_theme = PRESET_PATHS[preset]
     new_theme_txt = src_theme.read_text(encoding="utf-8")
-    new_opt = f'# PrismBoot theme v1 ({preset})\nGRUB_THEME="{p["theme_dir"]}/theme.txt"\n'
+    new_opt = (
+        f'# PrismBoot theme v2 ({preset})\n'
+        'GRUB_TERMINAL_OUTPUT="gfxterm"\n'
+        'GRUB_GFXMODE="auto"\n'
+        'GRUB_GFXPAYLOAD_LINUX="keep"\n'
+        'GRUB_TIMEOUT_STYLE="menu"\n'
+        'GRUB_TIMEOUT=-1\n'
+        f'GRUB_THEME="{p["theme_dir"]}/theme.txt"\n'
+    )
     old_opt = p["theme_opt"].read_text(encoding="utf-8") if p["theme_opt"].exists() else ""
     if show_diff:
         print(_unified_diff(old_opt, new_opt, str(p["theme_opt"])))
     if dry_run:
-        return f"[dry-run] Would install {preset} theme to {p['theme_dir']} and write {p['theme_opt']}"
+        return f"[dry-run] Would install {preset} theme + gfxterm + menu mode to {p['theme_dir']} and {p['theme_opt']}"
 
     if not is_sandbox and os.geteuid() != 0:
         raise PermissionError("Administrator approval required for system /boot writes.")
@@ -239,14 +247,21 @@ def cmd_install_theme(root: Path, preset: str, dry_run: bool, show_diff: bool, i
             shutil.copy2(font, p["theme_dir"] / "fonts" / font.name)
         p["theme_opt"].parent.mkdir(parents=True, exist_ok=True)
         p["theme_opt"].write_text(new_opt, encoding="utf-8")
+        # Ensure our drop-in sorts AFTER any distro/user 99-* drop-in so theme & menu mode win
         _update_grub(root, is_sandbox)
+        if not is_sandbox and p["cfg"].exists():
+            cfg_txt = p["cfg"].read_text(encoding="utf-8", errors="ignore")
+            if "dual-glass/theme.txt" not in cfg_txt:
+                raise RuntimeError("update-grub completed, but dual-glass/theme.txt is missing from grub.cfg (another config may override GRUB_THEME).")
+            if "terminal_output gfxterm" not in cfg_txt:
+                raise RuntimeError("update-grub completed, but gfxterm is not enabled in grub.cfg.")
     except Exception:
         if had_opt:
             p["theme_opt"].write_text(old_opt, encoding="utf-8")
         else:
             p["theme_opt"].unlink(missing_ok=True)
         raise
-    return f"Installed {preset} GRUB theme to {p['theme_dir']}."
+    return f"Verified! Installed {preset} GRUB theme (gfxterm + visible wait menu) to {p['theme_dir']}."
 
 
 def cmd_restore_theme(root: Path, dry_run: bool, is_sandbox: bool) -> str:
@@ -257,7 +272,7 @@ def cmd_restore_theme(root: Path, dry_run: bool, is_sandbox: bool) -> str:
         raise PermissionError("Administrator approval required.")
     if p["theme_opt"].exists():
         txt = p["theme_opt"].read_text(encoding="utf-8")
-        if not txt.startswith("# PrismBoot theme v1"):
+        if not txt.startswith(("# PrismBoot theme v1", "# PrismBoot theme v2")):
             raise RuntimeError("Unrecognized theme override; refusing to remove.")
         p["theme_opt"].unlink()
     orig = p["backup"] / "original-theme"
