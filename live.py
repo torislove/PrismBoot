@@ -1,4 +1,5 @@
 """Local user dashboard. No browser endpoint can write boot settings."""
+import health
 import json,os,re,subprocess,sys,time,threading,webbrowser
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
@@ -35,7 +36,7 @@ def status():
         wifi='Connected' if 'wifi:connected' in network else ('Offline' if network else 'Unknown'),
         bluetooth=('On · '+str(len(read('bluetoothctl','devices','Connected').splitlines()))+' connected') if 'Powered: yes' in bt else ('Off' if bt else 'Unknown'),
         retry='Enabled' if read('systemctl','--user','is-enabled','dualboot-reconnect.service')=='enabled' else 'Unavailable',
-        updates='Restart requested' if Path('/run/reboot-required').exists() else 'No Ubuntu restart flag',
+        updates=health.updates(),boot=health.boot_status(),theme=health.installed(),
         time=time.time())
 data={}
 def poll():

@@ -28,7 +28,7 @@ async function refresh(){
  select(0);if(!s.entries.length)$('choice').textContent='No readable UEFI entries. No changes made.'
  }
  $('health').replaceChildren()
- for(const [label,value] of Object.entries({'Local time':s.clock,'Network time':s.sync,'Wi-Fi':s.wifi,'Bluetooth':s.bluetooth,'Login retries':s.retry})){
+ for(const [label,value] of Object.entries({'Local time':s.clock,'Network time':s.sync,'Wi-Fi':s.wifi,'Bluetooth':s.bluetooth,'Login retries':s.retry,'Boot files':s.theme,'Startup policy':s.boot})){
  const block=node($('health'),'div','');node(block,'small',label);node(block,'div',value)}
  $('stamp').textContent=s.updates+' · Checked '+new Date(s.time*1000).toLocaleTimeString()+' · Windows update status unavailable from Linux'
  }catch{$('headline').textContent='Live check unavailable';$('detail').textContent='Previous readings may be stale.'}
