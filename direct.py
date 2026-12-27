@@ -6,7 +6,8 @@ EFI=ESP/'EFI/PrismBootTest/Prism.efi'
 CFG=Path('/boot/grub/grub.cfg')
 OPT=Path('/etc/default/grub.d/zz-prism-direct.cfg')
 POLICY=b'# PrismBoot direct v1\nGRUB_DEFAULT=0\nGRUB_TIMEOUT_STYLE=hidden\nGRUB_TIMEOUT=2\nGRUB_RECORDFAIL_TIMEOUT=-1\n'
-DIGEST='1d6241cc68e061b7262ab50dfbba93f649ff5e670a81e76162a02cc110a34ef5'
+DIGEST='da0dea3c90d0cda7d9cec3fd8d948aee5583f601a237e1d4d2a9c45deea9fa3c'
+OLD='1d6241cc68e061b7262ab50dfbba93f649ff5e670a81e76162a02cc110a34ef5'
 def run(*args):
     return subprocess.run(args,check=True,stdout=subprocess.PIPE,text=True).stdout.strip()
 def require(ok,message):
@@ -33,6 +34,21 @@ def main(action):
     if action!='undo':
         require(not pending,'Existing one-time boot request. Finish it first.')
         require('SecureBoot disabled' in run('mokutil','--sb-state'),'Unsigned firmware unsupported here.')
+        prior=EFI.read_bytes()
+        if action=='trial' and hashlib.sha256(prior).hexdigest()==OLD:
+            require(key not in order,'Restore normal startup before testing a new image')
+            image=(Path(__file__).parent/'firmware/target/Prism.efi').read_bytes()
+            require(hashlib.sha256(image).hexdigest()==DIGEST,'Replacement failed integrity check')
+            folder=Path(tempfile.mkdtemp(prefix='prism-image-',dir='/var/backups'))
+            (folder/'previous.efi').write_bytes(prior)
+            with tempfile.NamedTemporaryFile(dir=EFI.parent,delete=False) as tmp:
+                tmp.write(image)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            candidate=Path(tmp.name)
+            require(candidate.read_bytes()==image,'Copy failed')
+            candidate.replace(EFI)
+            os.sync()
         require(hashlib.sha256(EFI.read_bytes()).hexdigest()==DIGEST,'Unexpected PrismBoot image')
         for f in ('ubuntu/shimx64.efi','Microsoft/Boot/bootmgfw.efi'):
             require((ESP/'EFI'/f).is_file(),'Missing '+f)

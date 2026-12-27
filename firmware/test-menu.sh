@@ -35,7 +35,7 @@ if [[ ${1:-} == remove ]];then
  exit
 fi
 mokutil --sb-state |grep -q 'SecureBoot disabled'
-echo '1d6241cc68e061b7262ab50dfbba93f649ff5e670a81e76162a02cc110a34ef5  target/Prism.efi' |sha256sum -c -
+echo 'da0dea3c90d0cda7d9cec3fd8d948aee5583f601a237e1d4d2a9c45deea9fa3c  target/Prism.efi' |sha256sum -c -
 if [[ -e "$dir/Prism.efi" ]];then cmp target/Prism.efi "$dir/Prism.efi";fi
 mkdir -p "$dir"
 cp target/Prism.efi "$dir/Prism.efi"
