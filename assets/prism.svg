@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<title>PrismBoot</title>
+<defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#8ff7ff"/><stop offset="1" stop-color="#5c68ef"/></linearGradient></defs>
+<rect width="120" height="120" rx="30" fill="#101631"/>
+<path d="M22 88 56 25Q60 18 64 25L98 88Z" fill="none" stroke="url(#a)" stroke-width="10" stroke-linejoin="round"/>
+<path d="M60 51 80 89H40Z" fill="#b3a1ff"/>
+</svg>

@@ -1,0 +1,12 @@
+*.efi
+*.img
+*.qcow2
+*.iso
+*.pfx
+*.pem
+*.key
+*.reg
+.env*
+__pycache__/
+target/
+.DS_Store
