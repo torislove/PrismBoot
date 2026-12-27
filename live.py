@@ -133,8 +133,8 @@ def dashboard() -> bytes:
     </style><main><header>PRISMBOOT &nbsp; / &nbsp; LIVE ON THIS COMPUTER</header>
     <div id=banner aria-live=polite><strong id=headline>Checking firmware…</strong><div id=detail></div><div id=track></div></div>
     <section></section><p id=choice>Choose a card to inspect its boot entry.</p>
-    <div id=health></div><footer><button id=refresh>Check now</button><a href="/diagnostics" download="prismboot-diagnostics.json">Export diagnostics</a><a href="/preview">Simulate an update</a></footer>
-    <small id=stamp></small><small>Use PrismBoot Controls or prism_grub.py to change startup settings. This dashboard is strictly read-only.</small></main>
+    <div id=health></div><footer><button id=refresh>Check now</button><a href="/diagnostics" download="prismboot-diagnostics.json">Save health report</a><a href="/preview">Try simulator</a></footer>
+    <small id=stamp></small><small>Developer: Kadiyala Manoj · <a href="https://scraper.co.in" target="_blank" rel="noopener">scraper.co.in</a> · <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a> · Support: Buy Me a Coffee &amp; Razorpay (Apache-2.0)</small></main>
     <script>const logos="""
         + json.dumps(images)
         + """;</script><script src="/live.js"></script>"""

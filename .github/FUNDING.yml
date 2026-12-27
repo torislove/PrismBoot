@@ -1,0 +1,5 @@
+# Enables the GitHub "Sponsor" button on https://github.com/torislove/PrismBoot
+# Uncomment and replace with your exact handles when ready:
+# buy_me_a_coffee: your-handle
+# custom: ['https://scraper.co.in', 'https://razorpay.me/@your-handle']
+custom: ['https://scraper.co.in']

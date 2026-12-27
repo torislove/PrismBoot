@@ -1,5 +1,5 @@
 #!/bin/bash
-# Universal PrismBoot desktop launcher (portable for all Linux users).
+# Universal PrismBoot desktop launcher — simple, plain-English options for everyone.
 set -u
 APP_DIR="${PRISMBOOT_HOME:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 
@@ -15,27 +15,28 @@ open_live() {
 }
 
 grub_theme_menu() {
-  choice=$(zenity --list --title='PrismBoot GRUB Theme & Policy' \
-    --text='Choose a GRUB theme preset or action (no reboot).' \
-    --width=520 --height=390 --column=Action \
-    'Preview GRUB status (read-only)' \
-    'Install dual-glass theme (default 1080p/1440p)' \
-    'Install dual-glass theme (4K)' \
-    'Install dual-glass theme (compact)' \
-    'Install dual-glass theme (high-contrast)' \
-    'Set GRUB to wait indefinitely (-1)' \
-    'Restore previous GRUB theme') || return 0
+  choice=$(zenity --list --title='Make the boot menu pretty' \
+    --text='Pick a look for your GRUB boot menu (no restart happens).' \
+    --width=560 --height=400 --column=Choice \
+    'See current status (safe, read-only)' \
+    'Standard Glass (best for most laptops)' \
+    '4K Big Screen Glass' \
+    'Compact Glass (small screens)' \
+    'High Contrast (bright yellow on black)' \
+    'Always wait until I pick an OS' \
+    'Go back to my old GRUB look') || return 0
   case "$choice" in
-    Preview*)
+    See*)
       out=$(python3 -B "$APP_DIR/prism_grub.py" status 2>&1)
-      zenity --text-info --width=640 --height=420 --title='PrismBoot GRUB Status' <<< "$out"
+      zenity --text-info --width=640 --height=420 --title='Current GRUB Status' <<< "$out"
+      return 0
       ;;
-    Install*default*) preset=default ;;
-    Install*4K*) preset=4k ;;
-    Install*compact*) preset=compact ;;
-    Install*high-contrast*) preset=high-contrast ;;
-    Set*wait*)
-      zenity --question --width=460 --text="Set GRUB to wait indefinitely until you choose an OS?" || return 0
+    Standard*) preset=default ;;
+    4K*) preset=4k ;;
+    Compact*) preset=compact ;;
+    High*) preset=high-contrast ;;
+    Always*)
+      zenity --question --width=460 --text="Tell GRUB to wait forever until you choose Windows or Linux?" || return 0
       if msg=$(pkexec /usr/bin/python3 -B "$APP_DIR/prism_grub.py" set-timeout -1 2>&1); then
         zenity --info --no-markup --text="$msg"
       else
@@ -43,8 +44,8 @@ grub_theme_menu() {
       fi
       return 0
       ;;
-    Restore*)
-      zenity --question --width=460 --text="Restore your previous GRUB theme?" || return 0
+    Go*)
+      zenity --question --width=460 --text="Switch back to your previous GRUB look?" || return 0
       if msg=$(pkexec /usr/bin/python3 -B "$APP_DIR/prism_grub.py" restore-theme 2>&1); then
         zenity --info --no-markup --text="$msg"
       else
@@ -54,7 +55,7 @@ grub_theme_menu() {
       ;;
     *) return 0 ;;
   esac
-  zenity --question --width=460 --text="Install the dual-glass ($preset) GRUB theme with bundled fonts and 23 icons?" || return 0
+  zenity --question --width=480 --text="Install the $preset glass GRUB theme with 23 icons and crisp fonts? A backup is saved first." || return 0
   if msg=$(pkexec /usr/bin/python3 -B "$APP_DIR/prism_grub.py" install-theme --preset "$preset" 2>&1); then
     zenity --info --no-markup --text="$msg"
   else
@@ -62,46 +63,67 @@ grub_theme_menu() {
   fi
 }
 
+setup_reconnect() {
+  choice=$(zenity --list --title='Wi-Fi & Bluetooth Auto-Fix' \
+    --text='Retries saved Wi-Fi & trusted Bluetooth devices after you log in.' \
+    --width=520 --height=260 --column=Choice \
+    'Test now (safe dry-run)' \
+    'Run reconnect once now' \
+    'Turn ON automatically after login' \
+    'Turn OFF auto-reconnect') || return 0
+  case "$choice" in
+    Test*)
+      out=$(python3 -B "$APP_DIR/prism_reconnect.py" --dry-run 2>&1)
+      zenity --info --no-markup --text="$out"
+      ;;
+    Run*)
+      out=$(python3 -B "$APP_DIR/prism_reconnect.py" 2>&1)
+      zenity --info --no-markup --text="$out"
+      ;;
+    Turn*ON*)
+      mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+      cp "$APP_DIR/systemd/prismboot-reconnect.service" "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/"
+      systemctl --user daemon-reload && systemctl --user enable prismboot-reconnect.service
+      zenity --info --text="Done! Wi-Fi & trusted Bluetooth will retry automatically after login."
+      ;;
+    Turn*OFF*)
+      systemctl --user disable prismboot-reconnect.service 2>/dev/null || true
+      zenity --info --text="Auto-reconnect turned off."
+      ;;
+  esac
+}
+
 run_self_tests() {
   tmp_log=$(mktemp)
   (
     cd "$APP_DIR" || exit 1
-    echo "=== PrismBoot Self-Tests ==="
+    echo "=== PrismBoot Safety Checks ==="
     for f in tests/core_check.py tests/direct_check.py tests/health_check.py tests/lifecycle.py tests/live_check.py tests/grub_check.py tests/service_check.py; do
       [[ -f "$f" ]] || continue
       echo "--- $f ---"
       python3 -B "$f" || exit 1
     done
     if [[ -f tests/check.py ]] && command -v node >/dev/null 2>&1; then
-      echo "--- tests/check.py ---"
       python3 -B tests/check.py || exit 1
-      echo "--- node --check live.js ---"
       node --check live.js || exit 1
     fi
     if command -v grub-script-check >/dev/null 2>&1; then
-      echo "--- grub-script-check ---"
       for g in help.grub maintenance.grub power.grub trial.grub; do
-        [[ -f "$g" ]] || continue
-        grub-script-check "$g" || exit 1
-        echo "OK: $g"
+        [[ -f "$g" ]] && grub-script-check "$g" || exit 1
       done
       [[ -f tests/maintenance.sh ]] && bash tests/maintenance.sh || exit 1
     fi
     if [[ -f tests/firmware_core_test.c && -f firmware/target/art.pak ]] && command -v gcc >/dev/null 2>&1; then
-      echo "--- C firmware core test ---"
-      tbin=$(mktemp)
-      tstate=$(mktemp)
+      tbin=$(mktemp); tstate=$(mktemp)
       python3 -c "import prism_core as pc; open('$tstate','wb').write(pc.encode_state(pc.BootState(flags=pc.FLAG_ACTIVE,os_kind=pc.OS_WINDOWS,attempts_left=3,generation=1,timeout_sec=-1,partuuid='12345678-1234-1234-1234-123456789abc',loader_path=r'\\EFI\\Microsoft\\Boot\\bootmgfw.efi')))"
       gcc -Wall -Wextra -Werror -O1 -I firmware tests/firmware_core_test.c -o "$tbin" && "$tbin" "$tstate" firmware/target/art.pak
-      rc=$?
-      rm -f "$tbin" "$tstate"
-      exit $rc
+      rc=$?; rm -f "$tbin" "$tstate"; exit $rc
     fi
-    echo "All available checks passed."
+    echo "ALL CHECKS PASSED!"
   ) >"$tmp_log" 2>&1
   status=$?
-  title="PrismBoot Tests — PASSED"
-  [[ $status -ne 0 ]] && title="PrismBoot Tests — FAILED"
+  title="PrismBoot Checks — PASSED"
+  [[ $status -ne 0 ]] && title="PrismBoot Checks — FAILED"
   zenity --text-info --width=700 --height=480 --title="$title" --filename="$tmp_log"
   rm -f "$tmp_log"
 }
@@ -110,11 +132,11 @@ export_diagnostics() {
   desk=$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")
   out="$desk/prismboot-diagnostics.json"
   if curl -fsS --max-time 2 http://127.0.0.1:8786/diagnostics -o "$out" 2>/dev/null; then
-    zenity --info --no-markup --text="Saved sanitized diagnostics to:\n$out"
+    zenity --info --no-markup --text="Saved clean health report to:\n$out"
   else
     python3 -B -c "import json, live, health; open('$out','w').write(json.dumps(health.sanitize_report(live.status()), indent=2))" 2>/dev/null \
-      && zenity --info --no-markup --text="Saved sanitized diagnostics to:\n$out" \
-      || zenity --error --no-markup --text="Could not generate diagnostics report."
+      && zenity --info --no-markup --text="Saved clean health report to:\n$out" \
+      || zenity --error --no-markup --text="Could not generate health report."
   fi
 }
 
@@ -123,31 +145,37 @@ if ! command -v zenity >/dev/null 2>&1; then
   exec python3 -B "$APP_DIR/live.py"
 fi
 
-case "$(zenity --list --title=PrismBoot --text='PrismBoot · Open-Source Multi-Boot Manager' \
-  --width=480 --height=470 --column=Action \
-  'Live dashboard' \
-  'Offline update simulator' \
-  'GRUB theme & presets' \
-  'Animated startup (UEFI direct trial)' \
-  'Boot settings and updates' \
-  'Restore standard GRUB' \
-  'Run self-tests (safe, no boot writes)' \
-  'Export diagnostics' \
-  'Open PrismBoot folder')" in
-  Live*) open_live ;;
-  Offline*) xdg-open "$APP_DIR/index.html" ;;
-  GRUB*) grub_theme_menu ;;
-  Animated*) exec "$APP_DIR/direct.sh" ;;
-  Boot*) exec "$APP_DIR/controls.sh" ;;
-  Restore*)
-    zenity --question --width=480 --text="Restore standard GRUB and remove PrismBoot overrides? Vendor files remain untouched." || exit 0
+case "$(zenity --list --title=PrismBoot \
+  --text='PrismBoot · Developer: Kadiyala Manoj (scraper.co.in) · Free & Open Source' \
+  --width=560 --height=510 --column=Action \
+  '1. See my systems (Safe Dashboard)' \
+  '2. Try the fake preview (Simulator)' \
+  '3. Make the boot menu pretty (GRUB Theme)' \
+  '4. Try the 3D Glass Boot Screen (UEFI)' \
+  '5. Turn on Wi-Fi & Bluetooth auto-fix' \
+  '6. Update helper & boot settings' \
+  '7. Go back to normal boot (Undo all)' \
+  '8. Run safety checks (No changes)' \
+  '9. Save health report to Desktop' \
+  '10. Support Developer (scraper.co.in)')" in
+  1.*) open_live ;;
+  2.*) xdg-open "$APP_DIR/index.html" ;;
+  3.*) grub_theme_menu ;;
+  4.*) exec "$APP_DIR/direct.sh" ;;
+  5.*) setup_reconnect ;;
+  6.*) exec "$APP_DIR/controls.sh" ;;
+  7.*)
+    zenity --question --width=480 --text="Go back to normal GRUB boot? Windows and Linux will NOT be deleted." || exit 0
     if msg=$(pkexec /bin/bash "$APP_DIR/restore-standard-grub.sh" 2>&1); then
       zenity --info --no-markup --text="$msg"
     else
       zenity --error --no-markup --text="$msg"
     fi
     ;;
-  Run*) run_self_tests ;;
-  Export*) export_diagnostics ;;
-  Open*) xdg-open "$APP_DIR" ;;
+  8.*) run_self_tests ;;
+  9.*) export_diagnostics ;;
+  10.*)
+    xdg-open "https://scraper.co.in" 2>/dev/null || true
+    xdg-open "https://github.com/torislove/PrismBoot" 2>/dev/null || true
+    ;;
 esac

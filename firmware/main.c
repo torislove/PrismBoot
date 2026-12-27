@@ -274,9 +274,9 @@ static void render_scene(
     int32_t dirty_y0 = 0, dirty_h = (int32_t)fh;
     if (partial_only && !show_help && !high_contrast) {
         dirty_y0 = base_y - 62;
-        if (dirty_y0 < 152) dirty_y0 = 152;
+        if (dirty_y0 < 170) dirty_y0 = 170;
         dirty_h = (base_y + card_h + 44) - dirty_y0;
-        if (dirty_y0 + dirty_h > (int32_t)fh - 62) dirty_h = (int32_t)fh - 62 - dirty_y0;
+        if (dirty_y0 + dirty_h > (int32_t)fh - 78) dirty_h = (int32_t)fh - 78 - dirty_y0;
         CopyMem(fb + (UINTN)dirty_y0 * fw * 4, (VOID *)(bg_cache + (UINTN)dirty_y0 * fw * 4), (UINTN)dirty_h * fw * 4);
     } else if (high_contrast) {
         for (uint32_t i = 0; i < fw * fh; i++) {
@@ -315,13 +315,19 @@ static void render_scene(
         prism_aa_draw(fb, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, status_pill)) / 2, 74,
                       status_pill, 210, 238, 255, 255);
 
-        /* Main headline */
+        /* Main headline + simple one-line explanation */
         const char *headline = show_help ? "All PrismBoot Features & Controls"
                               : (status_banner && status_banner[0]) ? status_banner
                               : "Where would you like to start?";
         prism_aa_draw(fb, fw, fh, f_title,
-                      ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 114,
+                      ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 108,
                       headline, 255, 255, 255, 255);
+        if (!show_help) {
+            const char *tip = "Use Arrow keys to pick Windows or Linux, then press Enter. Press H to see all features.";
+            prism_aa_draw(fb, fw, fh, f_ui,
+                          ((int32_t)fw - prism_aa_width(f_ui, tip)) / 2, 148,
+                          tip, 192, 222, 252, 225);
+        }
     }
 
     if (show_help) {
@@ -472,16 +478,21 @@ static void render_scene(
         for (int i = 0; i < dock_n; i++) total_dw += prism_aa_width(f_ui, dock[i]) + 20;
         total_dw += (dock_n - 1) * dgap;
         int32_t dx = ((int32_t)fw - total_dw) / 2;
-        int32_t dy = (int32_t)fh - 54;
+        int32_t dy = (int32_t)fh - 72;
         for (int i = 0; i < dock_n; i++) {
             int32_t pw = prism_aa_width(f_ui, dock[i]) + 20;
             if (dx + pw > (int32_t)fw - 12) break;
-            prism_draw_pill(fb, fw, fh, dx, dy, pw, 32,
+            prism_draw_pill(fb, fw, fh, dx, dy, pw, 30,
                             high_contrast ? 18 : 14, high_contrast ? 18 : 28, high_contrast ? 18 : 58, 165,
                             high_contrast ? 255 : 130, high_contrast ? 255 : 190, high_contrast ? 0 : 255, 125);
-            prism_aa_draw(fb, fw, fh, f_ui, dx + 10, dy + 6, dock[i], 222, 238, 255, 255);
+            prism_aa_draw(fb, fw, fh, f_ui, dx + 10, dy + 5, dock[i], 222, 238, 255, 255);
             dx += pw + dgap;
         }
+        /* Subtle developer credit + support link line below dock */
+        const char *credit = "Developer: Kadiyala Manoj  |  scraper.co.in  |  Support: Buy Me a Coffee & Razorpay  |  Apache-2.0";
+        prism_aa_draw(fb, fw, fh, f_ui,
+                      ((int32_t)fw - prism_aa_width(f_ui, credit)) / 2, (int32_t)fh - 32,
+                      credit, 168, 198, 232, 200);
     }
 
     g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)(fb + (UINTN)dirty_y0 * fw * 4),

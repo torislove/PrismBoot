@@ -53,6 +53,7 @@ Run `install-windows.ps1` (no admin required) to install the Windows companion w
 
 | For | Read |
 |---|---|
+| **Simple kid-friendly guide** | [docs/SIMPLE_GUIDE.md](docs/SIMPLE_GUIDE.md) |
 | Everyday multi-boot issues | [docs/NEEDS.md](docs/NEEDS.md) |
 | Live dashboard & universal GRUB CLI | [docs/LIVE.md](docs/LIVE.md) |
 | Direct UEFI startup & rollback | [docs/DIRECT.md](docs/DIRECT.md) |
@@ -60,8 +61,14 @@ Run `install-windows.ps1` (no admin required) to install the Windows companion w
 | Update continuity across restarts | [docs/UPDATES.md](docs/UPDATES.md) |
 | Design & accessibility goals | [docs/DESIGN.md](docs/DESIGN.md) |
 | Automated tests & VM matrix | [docs/TESTS.md](docs/TESTS.md) |
+| Support developer | [docs/SUPPORT.md](docs/SUPPORT.md) |
 | Contributing & security | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) |
 
-## Free distribution
+## Support the developer
 
-Original contents are licensed under [Apache-2.0](LICENSE) and created by Kadiyala Manoj and contributors. Third-party operating-system names identify compatibility targets. Always keep firmware recovery and offline BitLocker recovery keys accessible before changing boot order.
+Created by **Kadiyala Manoj** — free and open-source under [Apache-2.0](LICENSE).
+
+- Website: **https://scraper.co.in**
+- Buy Me a Coffee & Razorpay: see [docs/SUPPORT.md](docs/SUPPORT.md) (and `.github/FUNDING.yml` to wire your exact sponsor handles into GitHub's Sponsor button).
+
+Third-party operating-system names identify compatibility targets. Always keep firmware recovery and offline BitLocker recovery keys accessible before changing boot order.
