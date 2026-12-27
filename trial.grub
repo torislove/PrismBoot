@@ -1,0 +1,10 @@
+if [ "$prism_skip_once" = 1 ]; then
+  set prism_skip_once=0
+  if save_env prism_skip_once; then
+    if [ -z "$boot_once" -a -z "$recordfail" -a -z "$initrdfail" -a -z "$prism_ready" ]; then
+      set default=0
+      set timeout_style=hidden
+      set timeout=2
+    fi
+  fi
+fi

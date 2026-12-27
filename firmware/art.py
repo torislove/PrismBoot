@@ -1,42 +1,173 @@
-from PIL import Image,ImageDraw,ImageFilter,ImageFont
-from pathlib import Path
+"""Generate compact PRZ1-compressed assets and crisp bitmap font header for PrismBoot UEFI."""
+from __future__ import annotations
+
 import math
-out=Path('target');out.mkdir(exist_ok=True)
-im=Image.new('RGB',(960,540),'#080e26')
-d=ImageDraw.Draw(im)
-for x,y,color in [(135,240,'#793467'),(800,210,'#104d91'),(505,490,'#373c90')]:
- d.ellipse((x-182,y-158,x+182,y+158),fill=color)
-im=im.filter(ImageFilter.GaussianBlur(96))
-d=ImageDraw.Draw(im,'RGBA')
-for i in range(120):
- d.line([(x,round(235+90*math.sin(x/157+i/102)+i)) for x in range(960)],fill=(120,208,255,round(117*math.exp(-i/37))),width=2)
-im=im.filter(ImageFilter.GaussianBlur(4))
-d=ImageDraw.Draw(im)
-def label(draw,x,y,s,size):
- draw.text((x,y),s,font=ImageFont.truetype('DejaVuSans.ttf',size),anchor='mm',fill='#f5f9ff')
-label(d,480,35,'P R I S M B O O T',18)
-label(d,480,88,'Which system do you want to start?',36)
-label(d,480,465,'←  →   Choose a card       Enter   Start',25)
-label(d,480,504,'T   Text menu         Esc   Exit',19)
-def emit(img):
- with (out/'art.bin').open('ab') as f:f.write(img.convert('RGB').tobytes('raw','BGRX'))
-(out/'art.bin').write_bytes(b'')
-emit(im)
-for i,name in enumerate(['Ubuntu','Windows']):
- x=209+292*i
- logo=Image.open('../theme/icons/'+name.lower()+'.png').resize((90,90),Image.Resampling.LANCZOS)
- for selected in [False,True]:
-  card=im.crop((x,152,x+250,402)).filter(ImageFilter.GaussianBlur(33)).convert('RGBA')
-  mask=Image.new('L',card.size)
-  ImageDraw.Draw(mask).rounded_rectangle((1,1,248,248),40,fill=255)
-  overlay=Image.new('RGBA',card.size)
-  g=ImageDraw.Draw(overlay)
-  for y in range(250):g.line((0,y,249,y),fill=(170,208,255,int(8+83*(1-y/250)**4)))
-  card=Image.blend(card,Image.new('RGBA',card.size,(5,15,41,255)),.42)
-  card=Image.alpha_composite(card,overlay)
-  g=ImageDraw.Draw(card)
-  g.rounded_rectangle((1,1,248,248),40,outline='white' if selected else '#91a6cf',width=5 if selected else 2)
-  card.paste(logo,(80,30),logo)
-  label(g,125,166,name,34)
-  if selected:label(g,125,211,'Press Enter',19)
-  card.putalpha(mask);(out/'art.bin').open('ab').write(card.tobytes('raw','BGRA'))
+import struct
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "target"
+REPO = HERE.parent
+
+BACKDROP_W, BACKDROP_H = 320, 180  # Smooth aurora bilinear-upscales cleanly to 800x600..4K!
+ICON_SIZE = 72
+
+
+def packbits_encode(data: bytes) -> bytes:
+    """Lossless PackBits-style RLE encoder matching firmware/prism_assets.h (PRZ1)."""
+    out = bytearray()
+    i = 0
+    n = len(data)
+    while i < n:
+        # Check for repeated byte run
+        run_val = data[i]
+        run_len = 1
+        while i + run_len < n and run_len < 129 and data[i + run_len] == run_val:
+            run_len += 1
+        if run_len >= 3:
+            out.append(257 - run_len)
+            out.append(run_val)
+            i += run_len
+            continue
+        # Literal run
+        lit_start = i
+        i += 1
+        while i < n and (i - lit_start) < 128:
+            if i + 2 < n and data[i] == data[i + 1] == data[i + 2]:
+                break
+            i += 1
+        lit_len = i - lit_start
+        out.append(lit_len - 1)
+        out.extend(data[lit_start:i])
+    return struct.pack("<4sIII", b"PRZ1", len(data), len(out), 0) + bytes(out)
+
+
+def packbits_decode(blob: bytes) -> bytes:
+    magic, raw_size, comp_size, _flags = struct.unpack_from("<4sIII", blob, 0)
+    assert magic == b"PRZ1"
+    src = memoryview(blob)[16:16 + comp_size]
+    out = bytearray()
+    si = 0
+    while si < len(src) and len(out) < raw_size:
+        ctrl = src[si]
+        si += 1
+        if ctrl < 128:
+            count = ctrl + 1
+            out.extend(src[si:si + count])
+            si += count
+        else:
+            count = 257 - ctrl
+            out.extend(bytes([src[si]]) * count)
+            si += 1
+    assert len(out) == raw_size
+    return bytes(out)
+
+
+def render_backdrop() -> bytes:
+    w, h = 1280, 720
+    im = Image.new("RGB", (w, h), "#070e20")
+    d = ImageDraw.Draw(im)
+    for x, y, c in [(40, 580, "#2f358e"), (395, 715, "#794388"), (1125, 110, "#0f578a")]:
+        d.ellipse((x - 310, y - 220, x + 310, y + 220), fill=c)
+    im = im.filter(ImageFilter.GaussianBlur(115))
+    d = ImageDraw.Draw(im, "RGBA")
+    for i in range(90):
+        pts = [(x, int(448 - 0.15 * x + 110 * math.sin(x / 222 + i / 320) + i * 1.1)) for x in range(0, w + 4, 8)]
+        d.line(pts, fill=(116, 201, 255, int(125 * math.exp(-i / 25))), width=2)
+    im = im.filter(ImageFilter.GaussianBlur(4))
+    small = im.resize((BACKDROP_W, BACKDROP_H), Image.Resampling.LANCZOS)
+    # Quantize gently to 5-bit-like steps so aurora compresses super tightly while staying smooth
+    raw = bytearray(small.tobytes("raw", "RGB"))
+    for idx in range(len(raw)):
+        raw[idx] &= 0xF8
+    return bytes(raw)
+
+
+def generate_font_header(dst: Path) -> None:
+    """Generate a compact 8x16 ASCII 32..126 bitmap font from DejaVu Sans Mono / Liberation Mono / Lato."""
+    candidates = [
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
+        Path("/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf"),
+        Path("/usr/share/fonts/truetype/lato/Lato-Regular.ttf"),
+    ]
+    font_path = next(p for p in candidates if p.is_file())
+    font = ImageFont.truetype(str(font_path), 14)
+    lines = [
+        "#ifndef PRISM_FONT_H",
+        "#define PRISM_FONT_H",
+        "#include <stdint.h>",
+        "/* 8x16 monochrome ASCII font (codes 32..126), generated by firmware/art.py */",
+        "static const uint8_t prism_font_8x16[95][16] = {",
+    ]
+    for code in range(32, 127):
+        ch = chr(code)
+        im = Image.new("L", (8, 16), 0)
+        d = ImageDraw.Draw(im)
+        d.text((4, 8), ch, fill=255, font=font, anchor="mm")
+        rows = []
+        for y in range(16):
+            bits = 0
+            for x in range(8):
+                if im.getpixel((x, y)) >= 110:
+                    bits |= 1 << (7 - x)
+            rows.append(f"0x{bits:02x}")
+        lines.append("    {" + ", ".join(rows) + "},")
+    lines.append("};")
+    lines.append("#endif /* PRISM_FONT_H */")
+    dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def build_asset_pack() -> Tuple[Path, Dict[str, int]]:
+    OUT.mkdir(parents=True, exist_ok=True)
+    backdrop_raw = render_backdrop()
+    backdrop_pak = packbits_encode(backdrop_raw)
+    assert packbits_decode(backdrop_pak) == backdrop_raw
+
+    # Collect compact RGBA icons generated by theme/build_theme.py
+    icon_dir = REPO / "theme/icons"
+    icon_names = ["ubuntu", "windows", "fedora", "debian", "arch", "linuxmint", "opensuse", "pop", "manjaro", "nixos", "linux", "recovery", "efi"]
+    entries: List[Tuple[str, bytes]] = []
+    for name in icon_names:
+        p = icon_dir / f"{name}.png"
+        if not p.is_file():
+            continue
+        im = Image.open(p).convert("RGBA").resize((ICON_SIZE, ICON_SIZE), Image.Resampling.LANCZOS)
+        # Convert RGBA -> BGRA and quantize slight noise for tighter RLE
+        r, g, b, a = im.split()
+        bgra = Image.merge("RGBA", (b, g, r, a)).tobytes()
+        entries.append((name, packbits_encode(bgra)))
+
+    # Binary container: "PRMA", u16 back_w, u16 back_h, u16 icon_sz, u16 icon_count, u32 back_len,
+    # then table of [16s name, u32 offset, u32 length], then backdrop_pak + icon blobs.
+    header = bytearray()
+    header.extend(struct.pack("<4sHHHH I", b"PRMA", BACKDROP_W, BACKDROP_H, ICON_SIZE, len(entries), len(backdrop_pak)))
+    table_size = len(entries) * 24
+    cursor = len(header) + table_size + len(backdrop_pak)
+    table = bytearray()
+    payload = bytearray(backdrop_pak)
+    for name, blob in entries:
+        table.extend(struct.pack("<16sII", name.encode("ascii")[:16], cursor, len(blob)))
+        payload.extend(blob)
+        cursor += len(blob)
+
+    pak_path = OUT / "art.pak"
+    pak_path.write_bytes(bytes(header) + bytes(table) + bytes(payload))
+    font_h = HERE / "prism_font.h"
+    generate_font_header(font_h)
+    stats = {
+        "backdrop_raw": len(backdrop_raw),
+        "backdrop_pak": len(backdrop_pak),
+        "icon_count": len(entries),
+        "total_pak": pak_path.stat().st_size,
+    }
+    return pak_path, stats
+
+
+if __name__ == "__main__":
+    pak, stats = build_asset_pack()
+    print(f"Built {pak.name}: {stats['total_pak'] / 1024:.1f} KB total "
+          f"(backdrop {stats['backdrop_pak'] / 1024:.1f} KB from {stats['backdrop_raw'] / 1024:.1f} KB raw, "
+          f"{stats['icon_count']} compressed icons)")

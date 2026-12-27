@@ -6,7 +6,10 @@
 *.pem
 *.key
 *.reg
+*.tar.gz
+*.zip
 .env*
 __pycache__/
 target/
+dist/
 .DS_Store

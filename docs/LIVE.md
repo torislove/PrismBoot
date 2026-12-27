@@ -1,20 +1,32 @@
 # Linux developer build
 
-The dashboard runs as an ordinary Linux user. Start it with `python3 -B live.py` and open http://127.0.0.1:8786/. It binds to loopback and reads UEFI inventory, NetworkManager, BlueZ, systemd and the Ubuntu restart marker. A missing command, inaccessible EFI system partition, or unmounted second disk can leave a field unknown. A file match does not prove an OS can start.
+The dashboard runs as an ordinary Linux user. Start it with `python3 -B live.py` and open http://127.0.0.1:8786/. It binds strictly to loopback and reads UEFI inventory, NetworkManager, BlueZ, systemd, Secure Boot state, ESP free space, RTC clock mode, GRUB theme/hook state, `state.bin` update session status, and Ubuntu restart flags.
 
-The browser has no boot configuration endpoint. Firmware order is distinct from GRUB defaults. The preview is separate from the live dashboard. No Windows Update status is inferred from Linux.
+- The browser has **no write endpoints**.
+- Use **Export diagnostics** (`/diagnostics`) to save a sanitized JSON report without serial numbers or keys.
+- Use `controls.sh` (auto-starts `live.py` when opening the dashboard) or the universal `prism_grub.py` CLI for GRUB actions.
 
-## Experimental controls for an existing compatible Ubuntu setup
+## Universal GRUB manager (`prism_grub.py`)
 
-The included controls require Zenity, PolicyKit, a working GRUB installation with a first Ubuntu entry, an existing windows-choice entry, the dual-glass theme and Glass Regular 28 font. This is not a generic installer. The activation helper uses an administrator prompt. Review all files before granting access. Do not test on your only working system without a verified rescue path. Keep your BitLocker recovery key available elsewhere.
+```bash
+python3 prism_grub.py status
+python3 prism_grub.py detect
+python3 prism_grub.py install-theme --preset default --dry-run --diff
+sudo python3 prism_grub.py install-theme --preset default   # default | compact | 4k | high-contrast
+sudo python3 prism_grub.py install-hooks                    # help, power (UEFI/reboot/off), maintenance
+sudo python3 prism_grub.py set-timeout -1                   # wait indefinitely (default)
+sudo python3 prism_grub.py boot-once windows                # one-time next_entry
+sudo python3 prism_grub.py set-maintenance windows 3        # bounded 1 or 3 GRUB visits
+sudo python3 prism_grub.py cancel-maintenance
+sudo python3 prism_grub.py restore-all
+```
 
-1. Installation backs up the existing theme and current menu, installs a menu fragment and regenerates the configuration. It does not set a maintenance target or reboot.
-2. A one- or three-start choice sets a counter on a plain ext4 boot partition. GRUB must be able to write its environment block. If it cannot save the counter, the override should stay inactive. A real reboot is required to test that capability.
-3. During a counted GRUB visit the selected OS has an eight-second timeout. Press an arrow key to intervene. Each eligible visit consumes a count even if you choose another system. Vendor and firmware boots bypassing GRUB are not counted.
-4. Recovery and existing one-time overrides take priority. Cancel maintenance clears the counter. Restore removes the managed fragment and restores the prior theme. Neither action uninstalls the operating systems.
+Every write action backs up prior configs, verifies generated scripts with `grub-script-check`, checks whether `grubenv` resides on a writable filesystem (ext2/3/4/FAT), and rolls back on failure.
 
-A fixed counter cannot identify update completion. Do not rely on it for unattended updates. Secure Boot, system firmware behavior, display layout and actual reboot sequencing are unverified. Hardware testing belongs on a recoverable test machine first.
+## Bundled GRUB theme assets
+
+Run `python3 theme/build_theme.py` to regenerate all 23 Apache-2.0 geometric distro/utility icons (`theme/icons/`), 6 `.pf2` bitmap fonts (`theme/fonts/`), and 4 theme presets (`theme/theme.txt` and `theme/presets/`).
 
 ## Checks
 
-Run python3 tests/check.py, python3 -B tests/live_check.py, node --check live.js and bash tests/maintenance.sh. The last check parses GRUB syntax and uses shell stubs to exercise the conditionals. It is not a firmware emulator.
+See [TESTS.md](TESTS.md) for the full automated test suite.

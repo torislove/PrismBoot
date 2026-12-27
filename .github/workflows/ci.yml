@@ -1,0 +1,49 @@
+name: PrismBoot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and check dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gnu-efi gcc binutils grub-common python3-pil fonts-dejavu-core fonts-lato nodejs
+
+      - name: Build GRUB theme assets and verify fonts/icons
+        run: python3 theme/build_theme.py
+
+      - name: Build Prism.efi (< 2 MB gate)
+        run: bash firmware/build.sh
+
+      - name: Check GRUB scripts syntax
+        run: |
+          for f in help.grub maintenance.grub power.grub trial.grub; do
+            grub-script-check "$f"
+          done
+          bash tests/maintenance.sh
+
+      - name: Run Python and Node unit tests
+        run: |
+          python3 -B tests/check.py
+          python3 -B tests/core_check.py
+          python3 -B tests/direct_check.py
+          python3 -B tests/health_check.py
+          python3 -B tests/lifecycle.py
+          python3 -B tests/live_check.py
+          python3 -B tests/grub_check.py
+          python3 -B tests/service_check.py
+          node --check live.js
+
+      - name: Compile and run C firmware core tests (ASan/UBSan)
+        run: |
+          python3 -c "import prism_core as pc; open('/tmp/prism_test_state.bin','wb').write(pc.encode_state(pc.BootState(flags=pc.FLAG_ACTIVE,os_kind=pc.OS_WINDOWS,attempts_left=3,generation=1,timeout_sec=-1,partuuid='12345678-1234-1234-1234-123456789abc',loader_path=r'\\EFI\\Microsoft\\Boot\\bootmgfw.efi')))"
+          gcc -Wall -Wextra -Werror -fsanitize=address,undefined -O1 -I firmware tests/firmware_core_test.c -o /tmp/prism_core_test
+          /tmp/prism_core_test /tmp/prism_test_state.bin firmware/target/art.pak

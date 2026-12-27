@@ -1,0 +1,20 @@
+menuentry 'PrismBoot | Help and boot options' --id prism-help --class help {
+  clear
+  echo '     /\      PRISMBOOT'
+  echo '    /__\     Open-Source Multi-Boot Manager (Apache-2.0)'
+  echo
+  echo '  Linux              Start your primary Linux distribution normally.'
+  echo '  Advanced options   Pick an older kernel or recovery mode.'
+  echo '  Windows            Start Windows or continue a Windows update.'
+  echo '  UEFI settings      Open firmware setup if supported.'
+  echo '  Restart / Off      Reboot or power off cleanly.'
+  echo
+  echo '  Use Up and Down to choose, then Enter to start.'
+  echo '  Maintenance can preselect an OS for 1 or 3 GRUB visits.'
+  echo '  Press an arrow during the countdown to choose manually.'
+  echo '  It cannot tell when an update has finished.'
+  echo '  In Linux, open PrismBoot to cancel or restore normal startup.'
+  echo
+  echo '  Press Enter to return to GRUB.'
+  read prism_return
+}

@@ -18,6 +18,8 @@ Boot0005* Unsafe HD(1,GPT,disk,0,1)/\..\test.efi"""
     assert a['verified'] and a['current'] and a['first']
     assert b['verified'] and not b['current']
     assert c['once'] and not c['verified']
-    assert live.inventory('')==[]
+    assert live.inventory('') == []
+    # Empty BootOrder should not raise IndexError
+    assert live.inventory("BootOrder: \nBoot0001* Linux HD(1,GPT,disk,0,1)/File(\\EFI\\test.efi)", root, 'disk')[0]['verified']
     assert b'PrismBoot Live' in live.dashboard()
 print('Inventory checks passed')

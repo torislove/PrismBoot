@@ -1,0 +1,16 @@
+menuentry 'UEFI Firmware Settings' --id prism-uefi-setup --class efi {
+  if [ "$grub_platform" = "efi" ]; then
+    fwsetup
+  else
+    echo 'UEFI firmware setup is not available in legacy BIOS mode.'
+    sleep 3
+  fi
+}
+
+menuentry 'Restart' --id prism-restart --class restart {
+  reboot
+}
+
+menuentry 'Power off' --id prism-poweroff --class shutdown {
+  halt
+}

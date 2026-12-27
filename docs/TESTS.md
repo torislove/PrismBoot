@@ -17,3 +17,24 @@ All real boot combinations are **untested** in this repository. A simulated pass
 | Rollback | Restore settings and verify checksums. Recovery remains reachable without the companion. |
 
 Record release identifier, firmware family, OS builds, disk layout, security mode, expected and observed outcome, recovery result and reviewer. Remove serial numbers, keys and personal paths. Publish results with each release.
+
+## Automated checks (run locally & in CI)
+
+```bash
+python3 -B tests/check.py
+python3 -B tests/core_check.py
+python3 -B tests/direct_check.py
+python3 -B tests/health_check.py
+python3 -B tests/lifecycle.py
+python3 -B tests/live_check.py
+python3 -B tests/grub_check.py
+python3 -B tests/service_check.py
+node --check live.js
+bash tests/maintenance.sh
+```
+
+Headless VM smoke test (requires `qemu-system-x86_64`, `ovmf`, `mtools`, `dosfstools`):
+
+```bash
+bash tests/vm/run-ovmf-test.sh
+```

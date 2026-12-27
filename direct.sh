@@ -1,13 +1,25 @@
 #!/bin/bash
 cd "$(dirname "$0")" || exit
-action=$(zenity --list --width=540 --height=350 --title="PrismBoot startup" --text="Experimental · No automatic restart" --column=Action '1. Update glass cards and try once' '2. Make PrismBoot first' 'Restore normal GRUB startup') || exit
+action=$(zenity --list --width=680 --height=360 --title="PrismBoot startup" \
+  --text="Direct UEFI startup · No automatic restart" --column=Action \
+  'Direct Linux trial — skip GRUB once' \
+  '1. Try glass cards once' \
+  '2. Make PrismBoot first' \
+  'Restore normal GRUB startup') || exit
 case "$action" in
-1*) op=trial;;
-2*) op=enable;;
-Restore*) op=undo;;
-*) exit;;
+  Direct*) op=quick ;;
+  1*) op=trial ;;
+  2*) op=enable ;;
+  Restore*) op=undo ;;
+  *) exit ;;
 esac
-zenity --question --width=500 --text="$action?
+zenity --question --width=520 --text="$action?
 
-Keep your BitLocker recovery key and firmware boot menu available. The new firmware replaces only the experimental image after a backup. Press T for text mode. Windows updates may require selecting Windows each time. Ubuntu and Windows firmware entries will remain available." || exit
-if msg=$(pkexec /usr/bin/python3 -I "$PWD/direct.py" "$op" 2>&1);then zenity --info --no-markup --text="$msg";else zenity --error --no-markup --text="$msg";fi
+Direct trial adds a GRUB script to hide the next normal GRUB menu for two seconds. Choose your Linux entry. If you select Windows instead, the skip remains for the next GRUB visit. Hold Shift to show GRUB.
+
+Keep your BitLocker recovery key and firmware boot menu available offline. Press H for help, C for high contrast, T for text mode, and G to retry graphics. Restore returns to GRUB and cancels PrismBoot maintenance. Vendor firmware entries always remain available." || exit
+if msg=$(pkexec /usr/bin/python3 -I "$PWD/direct.py" "$op" 2>&1); then
+  zenity --info --no-markup --text="$msg"
+else
+  zenity --error --no-markup --text="$msg"
+fi

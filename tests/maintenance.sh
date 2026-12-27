@@ -19,6 +19,13 @@ run normal -1
 prism_os=ubuntu;prism_left=1
 run 0 8
 run normal -1
+prism_os=linux;prism_left=1
+run 0 8
+run normal -1
+prism_win_entry=osprober-win;prism_os=windows;prism_left=1
+run osprober-win 8
+run normal -1
+unset prism_win_entry
 prism_left=3
 recordfail=1;run normal -1;unset recordfail
 boot_once=true;run normal -1;unset boot_once

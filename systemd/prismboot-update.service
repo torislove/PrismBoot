@@ -1,0 +1,11 @@
+[Unit]
+Description=PrismBoot Update Continuity Sync
+After=local-fs.target
+ConditionPathExists=/boot/efi/EFI/PrismBoot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/prismboot/prism_service.py sync
+
+[Install]
+WantedBy=multi-user.target
