@@ -1,18 +1,20 @@
-"""Real, verified UEFI bootloader installer & switcher for PrismBoot.
+"""Real, verified UEFI bootloader installer & switcher for PrismBoot v0.3.
 
 Actions:
 - trial     : Install latest Prism.efi, ensure UEFI entry, set BootNext (one-time test)
-- enable    : Install latest Prism.efi, ensure UEFI entry, put PrismBoot FIRST in BootOrder
+- enable    : Install latest Prism.efi, put PrismBoot FIRST in BootOrder, AND write
+              zz-prism-direct.cfg so Ubuntu/Linux boots straight in (hold Shift for GRUB!)
 - update    : Replace EFI binary with latest verified build from firmware/target/Prism.efi
 - once-win  : Set BootNext to Windows Boot Manager (one-time restart into Windows)
 - once-lin  : Set BootNext to first non-PrismBoot Linux entry
-- undo      : Remove PrismBoot from front of BootOrder, cancel BootNext, remove hidden-menu hook
+- undo      : Remove zz-prism-direct.cfg, restore visible GRUB, move PrismBoot off front
 """
 from __future__ import annotations
 
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,11 +25,25 @@ from prism_core import load_manifest
 ESP = Path('/boot/efi')
 EFI = ESP / 'EFI/PrismBoot/Prism.efi'
 LEGACY_EFI = ESP / 'EFI/PrismBootTest/Prism.efi'
-CFG = Path('/boot/grub/grub.cfg')
+def _detect_grub_cfg() -> Path:
+    for cand in (Path('/boot/grub/grub.cfg'), Path('/boot/grub2/grub.cfg')):
+        if cand.exists():
+            return cand
+    return Path('/boot/grub/grub.cfg')
+
+
+CFG = _detect_grub_cfg()
 OPT = Path('/etc/default/grub.d/zz-prism-direct.cfg')
-POLICY = b'# PrismBoot direct v1\nGRUB_DEFAULT=0\nGRUB_TIMEOUT_STYLE=hidden\nGRUB_TIMEOUT=2\nGRUB_RECORDFAIL_TIMEOUT=-1\n'
+# Drop-in policy hiding GRUB's duplicate menu when PrismBoot is default.
+# Shift / Esc always reveals recovery GRUB; recordfail shows GRUB for 5 s.
+POLICY = (
+    b'# PrismBoot direct v2\n'
+    b'GRUB_DEFAULT=0\n'
+    b'GRUB_TIMEOUT_STYLE=hidden\n'
+    b'GRUB_TIMEOUT=0\n'
+    b'GRUB_RECORDFAIL_TIMEOUT=5\n'
+)
 HOOK = Path('/etc/grub.d/99_prism_trial')
-SCRIPT = b'#!/bin/sh\nexec tail -n +3 "$0"\n' + Path(__file__).with_name('trial.grub').read_bytes()
 
 _MANIFEST = load_manifest(Path(__file__).resolve().parent)
 DIGEST = str(_MANIFEST['sha256'])
@@ -41,6 +57,15 @@ def run(*args: str) -> str:
 def require(ok: object, message: str) -> None:
     if not ok:
         raise RuntimeError(message)
+
+
+def _regen_grub() -> None:
+    if shutil.which('update-grub'):
+        run('update-grub')
+    elif shutil.which('grub2-mkconfig'):
+        run('grub2-mkconfig', '-o', str(CFG))
+    elif shutil.which('grub-mkconfig'):
+        run('grub-mkconfig', '-o', str(CFG))
 
 
 def parse(text: str, uuid: str):
@@ -139,29 +164,23 @@ def main(action: str) -> None:
             run('efibootmgr', '-o', ','.join(new))
         if key and pending == key:
             run('efibootmgr', '-N')
-        if shutil_which := __import__('shutil').which:
-            if shutil_which('update-grub'):
-                run('update-grub')
+        _regen_grub()
         _, (chk_order, _, _, _) = state()
         require(chk_order == new, 'BootOrder restore failed verification.')
-        print('Verified! Standard GRUB boot restored as default.')
+        print('Verified! Standard visible GRUB boot restored as default.')
         return
 
-    # Verify Secure Boot is disabled before installing unsigned EFI
     sb = run('mokutil', '--sb-state')
     require('SecureBoot disabled' in sb, 'Secure Boot is enabled. Sign Prism.efi with firmware/sign.sh first.')
 
-    # Always install the latest verified 920 KB image to /EFI/PrismBoot/Prism.efi
     _install_image(EFI)
-    # Also refresh legacy /EFI/PrismBootTest/Prism.efi if an existing BootXXXX points there
     if LEGACY_EFI.exists():
         _install_image(LEGACY_EFI)
 
     if action == 'update':
-        print('Verified! Updated Prism.efi to the latest 920 KB 3D Liquid-Glass build.')
+        print('Verified! Updated Prism.efi to the latest v0.3 build.')
         return
 
-    # Ensure a PrismBoot UEFI entry exists pointing to \EFI\PrismBoot\Prism.efi
     if not key:
         run('efibootmgr', '-C', '-d', '/dev/' + parent, '-p', part, '-L', 'PrismBoot', '-l', r'\EFI\PrismBoot\Prism.efi')
         _, (order, current, pending, key) = state()
@@ -175,11 +194,36 @@ def main(action: str) -> None:
         return
 
     if action == 'enable':
+        # 1. Eliminate the double GRUB menu cleanly (hold Shift/Esc for recovery GRUB)
+        old_opt = OPT.read_bytes() if OPT.exists() else None
+        old_cfg = CFG.read_bytes() if CFG.exists() else None
+        try:
+            if HOOK.exists():
+                HOOK.unlink()
+            OPT.parent.mkdir(parents=True, exist_ok=True)
+            OPT.write_bytes(POLICY)
+            _regen_grub()
+            if CFG.exists():
+                cfg_txt = CFG.read_text(encoding='utf-8', errors='ignore')
+                require('timeout_style=hidden' in cfg_txt, 'Hidden GRUB policy did not apply in grub.cfg.')
+        except Exception:
+            if old_opt is None:
+                OPT.unlink(missing_ok=True)
+            else:
+                OPT.write_bytes(old_opt)
+            if old_cfg is not None:
+                CFG.write_bytes(old_cfg)
+            raise
+
+        # 2. Promote PrismBoot to FIRST in BootOrder and verify
         new = reorder(order, key, True)
         run('efibootmgr', '-o', ','.join(new))
         _, (chk_order, _, _, _) = state()
         require(chk_order[0] == key, 'Firmware did not keep PrismBoot first in BootOrder.')
-        print(f'Verified! PrismBoot 3D Glass (UEFI {key}) is now FIRST in BootOrder. You will see it on every restart.')
+        print(
+            f'Verified! PrismBoot (UEFI {key}) is FIRST and duplicate GRUB menu is hidden '
+            '(Linux boots straight in; hold Shift/Esc for recovery GRUB).'
+        )
         return
 
 

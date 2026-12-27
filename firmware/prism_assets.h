@@ -69,12 +69,18 @@ static inline void prism_blend_pixel(uint8_t *dst_bgra, uint8_t b, uint8_t g, ui
     dst_bgra[3] = 255;
 }
 
-/* Smooth bilinear upscale from RGB24 backdrop (sw x sh) into BGRX framebuffer (dw x dh). */
+/* Smooth bilinear upscale with subtle Bayer dithering (zero gradient banding on 1080p/4K). */
 static inline void prism_render_backdrop_rgb(
     const uint8_t *src_rgb, uint32_t sw, uint32_t sh,
     uint8_t *dst_bgrx, uint32_t dw, uint32_t dh
 ) {
     if (!src_rgb || !dst_bgrx || sw == 0 || sh == 0 || dw == 0 || dh == 0) return;
+    static const int8_t bayer4[16] = {
+        -4,  4, -2,  6,
+         8,  0, 10,  2,
+        -1,  7, -3,  5,
+        11,  3,  9,  1,
+    };
     for (uint32_t y = 0; y < dh; y++) {
         uint32_t sy_fp = (dh > 1) ? ((y * (sh - 1) * 256u) / (dh - 1)) : 0;
         uint32_t y0 = sy_fp >> 8;
@@ -84,6 +90,7 @@ static inline void prism_render_backdrop_rgb(
         const uint8_t *row0 = src_rgb + y0 * sw * 3;
         const uint8_t *row1 = src_rgb + y1 * sw * 3;
         uint8_t *out = dst_bgrx + y * dw * 4;
+        uint32_t by = (y & 3u) << 2;
         for (uint32_t x = 0; x < dw; x++) {
             uint32_t sx_fp = (dw > 1) ? ((x * (sw - 1) * 256u) / (dw - 1)) : 0;
             uint32_t x0 = sx_fp >> 8;
@@ -95,9 +102,16 @@ static inline void prism_render_backdrop_rgb(
             const uint8_t *p10 = row1 + x0 * 3;
             const uint8_t *p11 = row1 + x1 * 3;
             uint32_t w00 = ifx * ify, w01 = fx * ify, w10 = ifx * fy, w11 = fx * fy;
-            out[x * 4 + 2] = (uint8_t)((p00[0] * w00 + p01[0] * w01 + p10[0] * w10 + p11[0] * w11) >> 16);
-            out[x * 4 + 1] = (uint8_t)((p00[1] * w00 + p01[1] * w01 + p10[1] * w10 + p11[1] * w11) >> 16);
-            out[x * 4 + 0] = (uint8_t)((p00[2] * w00 + p01[2] * w01 + p10[2] * w10 + p11[2] * w11) >> 16);
+            int32_t d = (int32_t)bayer4[by | (x & 3u)] >> 1;
+            int32_t rr = (int32_t)((p00[0] * w00 + p01[0] * w01 + p10[0] * w10 + p11[0] * w11) >> 16) + d;
+            int32_t rg = (int32_t)((p00[1] * w00 + p01[1] * w01 + p10[1] * w10 + p11[1] * w11) >> 16) + d;
+            int32_t rb = (int32_t)((p00[2] * w00 + p01[2] * w01 + p10[2] * w10 + p11[2] * w11) >> 16) + d;
+            if (rr < 0) rr = 0; else if (rr > 255) rr = 255;
+            if (rg < 0) rg = 0; else if (rg > 255) rg = 255;
+            if (rb < 0) rb = 0; else if (rb > 255) rb = 255;
+            out[x * 4 + 2] = (uint8_t)rr;
+            out[x * 4 + 1] = (uint8_t)rg;
+            out[x * 4 + 0] = (uint8_t)rb;
             out[x * 4 + 3] = 255;
         }
     }

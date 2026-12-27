@@ -15,6 +15,8 @@ with tempfile.TemporaryDirectory() as tmp:
     d.LEGACY_EFI = root / 'EFI/PrismBootTest/Prism.efi'
     d.OPT = root / 'settings'
     d.HOOK = root / 'hook'
+    d.CFG = root / 'grub.cfg'
+    d.CFG.write_text('set timeout_style=hidden\nset timeout=0\n')
 
     fake_img = (Path(__file__).resolve().parents[1] / 'firmware/target/Prism.efi').read_bytes()
     assert hashlib.sha256(fake_img).hexdigest() == d.DIGEST

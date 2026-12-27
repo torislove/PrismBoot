@@ -19,9 +19,23 @@
   <img src="docs/app-home.png" width="76%" alt="PrismBoot Beginner-Friendly Liquid-Glass Desktop Home App">
 </p>
 
-**Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Linux & Windows · Multi-distro UEFI · 920 KB `Prism.efi`**
+**Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Linux & Windows · Adaptive 60 Hz UEFI (`925 KB`)**
 
 > **Experimental Software — Strict "AS IS" Policy:** PrismBoot is provided **AS IS with NO WARRANTY and NO LIABILITY**. Read [DISCLAIMER.md](DISCLAIMER.md) before changing boot settings, test in a VM first, and always keep backups and offline BitLocker/LUKS recovery keys.
+
+## One-line install (direct from GitHub!)
+
+**Linux (Ubuntu, Debian, Fedora, Arch, Mint, openSUSE, Rocky, AlmaLinux, Pop!_OS, Manjaro, NixOS… — no root needed):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash
+```
+
+**Windows (PowerShell — no admin needed):**
+```powershell
+irm https://raw.githubusercontent.com/torislove/PrismBoot/main/install-windows.ps1 | iex
+```
+
+Both installers download the latest verified GitHub Release and check `SHA256SUMS.txt` automatically.
 
 PrismBoot helps anyone who switches between Windows and Linux (Ubuntu, Debian, Fedora, Arch, Linux Mint, openSUSE, Pop!_OS, Manjaro, NixOS, Rocky, AlmaLinux, Gentoo, Kali, elementary OS):
 

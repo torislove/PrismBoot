@@ -86,7 +86,8 @@ async function initToken(){
 }
 
 const CONFIRM_TEXT={
- 'efi-enable':'Install the latest 920 KB PrismBoot 3D Glass screen and make it FIRST in your UEFI boot order?\n(Your Ubuntu and Windows entries stay safe as fallbacks.)',
+ 'efi-enable':'Install the latest v0.3 adaptive 60 Hz PrismBoot 3D Glass screen, put it FIRST in UEFI, and hide the duplicate Linux GRUB menu?\n(Hold Shift/Esc after selecting Linux for recovery GRUB. Windows & Linux stay safe.)',
+ 'clock-utc':'Set your Linux hardware clock to UTC (recommended for Windows + Linux dual boot so time stops drifting)?',
  'efi-trial':'Install the latest 920 KB PrismBoot 3D Glass screen and try it ONCE on your next restart?',
  'efi-update':'Update the Prism.efi file on disk to the latest 920 KB 3D Liquid-Glass build?',
  'once-win':'Restart into Windows ONE time on your next reboot?',

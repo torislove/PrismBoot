@@ -1,9 +1,17 @@
 #!/bin/bash
-# Universal per-user Linux installer for PrismBoot (no root required).
+# Universal per-user Linux installer for PrismBoot (works locally OR piped from GitHub!).
+# One-line remote install on ANY Linux distro (Ubuntu, Debian, Fedora, Arch, Mint, openSUSE...):
+#   curl -fsSL https://raw.githubusercontent.com/torislove/PrismBoot/main/install.sh | bash
+#
 # Never modifies /boot, GRUB, or EFI boot order.
 set -euo pipefail
 
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_SLUG="torislove/PrismBoot"
+SCRIPT_DIR=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 BIN_HOME="${XDG_BIN_HOME:-$HOME/.local/bin}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -14,6 +22,9 @@ INSTALL_DESKTOP=1
 ENABLE_SERVICE=1
 ENABLE_RECONNECT=0
 DEV_MODE=0
+TMP_DL=""
+cleanup() { [[ -n "$TMP_DL" && -d "$TMP_DL" ]] && rm -rf "$TMP_DL"; }
+trap cleanup EXIT
 
 for arg in "$@"; do
   case "$arg" in
@@ -29,28 +40,39 @@ for arg in "$@"; do
   esac
 done
 
-echo "Installing PrismBoot for user: $USER"
-
 if ! command -v python3 >/dev/null 2>&1; then
   echo "Error: python3 is required." >&2
-  echo "  Debian/Ubuntu: sudo apt install python3" >&2
-  echo "  Fedora:        sudo dnf install python3" >&2
-  echo "  Arch:          sudo pacman -S python" >&2
+  echo "  Debian/Ubuntu/Mint: sudo apt install python3" >&2
+  echo "  Fedora/Rocky/Alma:  sudo dnf install python3" >&2
+  echo "  Arch/Manjaro/Cachy: sudo pacman -S python" >&2
+  echo "  openSUSE:           sudo zypper install python3" >&2
   exit 1
 fi
 
-for opt in zenity curl pkexec efibootmgr; do
-  if ! command -v "$opt" >/dev/null 2>&1; then
-    echo "Note: optional tool '$opt' not found (some GUI/firmware actions may be unavailable)."
+SRC="$SCRIPT_DIR"
+if [[ -z "$SRC" || ! -f "$SRC/live.py" ]]; then
+  echo "Downloading latest PrismBoot release from GitHub ($REPO_SLUG)..."
+  TMP_DL=$(mktemp -d)
+  meta=$(curl -fsSL "https://api.github.com/repos/$REPO_SLUG/releases/latest")
+  tar_url=$(python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(next(a["browser_download_url"] for a in d["assets"] if a["name"].endswith(".tar.gz")))' <<<"$meta")
+  tar_name=$(basename "$tar_url")
+  sum_url=$(python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(next((a["browser_download_url"] for a in d["assets"] if a["name"]=="SHA256SUMS.txt"), ""))' <<<"$meta")
+  curl -fsSL "$tar_url" -o "$TMP_DL/$tar_name"
+  if [[ -n "$sum_url" ]]; then
+    curl -fsSL "$sum_url" -o "$TMP_DL/SHA256SUMS.txt"
+    (cd "$TMP_DL" && grep -F "$tar_name" SHA256SUMS.txt | sha256sum -c -)
+    echo "SHA-256 checksum verified!"
   fi
-done
+  tar -C "$TMP_DL" -xzf "$TMP_DL/$tar_name"
+  SRC=$(find "$TMP_DL" -mindepth 1 -maxdepth 1 -type d | head -n1)
+fi
 
+echo "Installing PrismBoot for user: $USER"
 mkdir -p "$DATA_HOME/applications" "$BIN_HOME" "$CONFIG_HOME/systemd/user"
 
 if (( DEV_MODE )); then
   rm -rf "$APP_DIR"
   ln -s "$SRC" "$APP_DIR"
-  echo "Linked $APP_DIR -> $SRC (dev mode)"
 else
   rm -rf "$APP_DIR"
   mkdir -p "$APP_DIR"
@@ -60,11 +82,8 @@ else
     install.sh install-windows.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
     help.grub maintenance.grub power.grub trial.grub \
     assets docs firmware theme tests systemd; do
-    if [[ -e "$SRC/$item" ]]; then
-      cp -a "$SRC/$item" "$APP_DIR/"
-    fi
+    [[ -e "$SRC/$item" ]] && cp -a "$SRC/$item" "$APP_DIR/"
   done
-  # Strip heavy non-essential build intermediates from installed copy
   rm -f "$APP_DIR/firmware/target/art.bin" "$APP_DIR/firmware/target/art.o" "$APP_DIR/firmware/target/prism.so" "$APP_DIR/firmware/target/main.o"
   find "$APP_DIR" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
   chmod +x "$APP_DIR/prismboot-launcher.sh" "$APP_DIR/apply.sh" "$APP_DIR/controls.sh" \
@@ -83,7 +102,7 @@ cat > "$DATA_HOME/applications/prismboot.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=PrismBoot
-Comment=Open-source multi-boot dashboard, GRUB theme manager, and UEFI boot controls
+Comment=3D Liquid-Glass Multi-Boot Manager (MIT / Apache-2.0)
 Icon=$APP_DIR/assets/prism.svg
 Exec=$BIN_HOME/prismboot
 Terminal=false
@@ -105,7 +124,7 @@ if (( ENABLE_SERVICE )) && command -v systemctl >/dev/null 2>&1; then
     cp "$APP_DIR/systemd/prismboot-reconnect.service" "$CONFIG_HOME/systemd/user/prismboot-reconnect.service"
     systemctl --user daemon-reload 2>/dev/null || true
     systemctl --user enable prismboot-reconnect.service 2>/dev/null || true
-    echo "  Post-login reconnect:    enabled (Wi-Fi & trusted Bluetooth)"
+    echo "  Post-login reconnect: enabled (Wi-Fi & trusted Bluetooth)"
   fi
 fi
 
@@ -113,7 +132,7 @@ echo ""
 echo "PrismBoot installed successfully!"
 echo "  App menu / Desktop icon: PrismBoot"
 echo "  CLI launcher:            $BIN_HOME/prismboot"
-echo "  Live dashboard:          http://127.0.0.1:8786/"
+echo "  Dashboard:               http://127.0.0.1:8786/app"
 echo "  Uninstall anytime:       bash $APP_DIR/uninstall.sh"
 echo ""
 echo "No boot settings were changed."

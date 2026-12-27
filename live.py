@@ -250,6 +250,26 @@ def execute_action(action: str):
         subprocess.Popen(['/bin/bash', str(ROOT / 'controls.sh')], cwd=str(ROOT))
         return {'ok': True, 'message': 'Opened Updates & Power Controls window.'}
 
+    if action == 'check-update':
+        try:
+            import urllib.request
+            local_ver = str(json.loads((ROOT / 'firmware/manifest.json').read_text()).get('version', '0.3.0'))
+            req = urllib.request.Request(
+                'https://api.github.com/repos/torislove/PrismBoot/releases/latest',
+                headers={'User-Agent': 'PrismBoot-App'},
+            )
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                rel = json.loads(resp.read().decode('utf-8'))
+            latest_tag = str(rel.get('tag_name', '')).lstrip('v')
+            url = str(rel.get('html_url', 'https://github.com/torislove/PrismBoot/releases'))
+            msg = (
+                f"Installed version: v{local_ver}\nLatest GitHub release: v{latest_tag}\n\n"
+                + ("You are up to date!" if latest_tag == local_ver else f"Update available! Download at:\n{url}")
+            )
+            return {'ok': True, 'modal_title': 'GitHub Update Check', 'output': msg}
+        except Exception as exc:
+            return {'ok': False, 'modal_title': 'GitHub Update Check', 'output': f'Could not reach GitHub: {exc}'}
+
     # Privileged actions — strictly allowlisted & always invoke native pkexec prompt
     pk_map = {
         'efi-enable': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'enable'],
@@ -257,6 +277,7 @@ def execute_action(action: str):
         'efi-update': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'update'],
         'once-win': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-win'],
         'once-lin': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-lin'],
+        'clock-utc': ['pkexec', '/usr/bin/timedatectl', 'set-local-rtc', '0', '--adjust-system-clock'],
         'theme-default': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'default'],
         'theme-4k': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', '4k'],
         'theme-compact': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'prism_grub.py'), 'install-theme', '--preset', 'compact'],
