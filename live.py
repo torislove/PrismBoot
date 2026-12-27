@@ -154,6 +154,28 @@ def _detect_distro() -> str:
     return 'Linux'
 
 
+def _read_boot_theme() -> str:
+    for p in (
+        Path('/boot/efi/EFI/PrismBoot/theme.cfg'),
+        Path('/boot/efi/EFI/PrismBoot/prism.conf'),
+        Path('/boot/efi/EFI/PrismBootTest/theme.cfg'),
+    ):
+        try:
+            if p.is_file():
+                txt = p.read_text(encoding='utf-8', errors='ignore').lower()
+                m = re.search(r'^\s*theme\s*=\s*([a-z0-9_-]+)', txt, re.M)
+                if m:
+                    v = m.group(1)
+                    if v in ('cupertino', 'macos'):
+                        return 'cupertino'
+                    if v in ('glyph-matrix', 'glyph', 'nothing'):
+                        return 'glyph-matrix'
+                    return 'aurora'
+        except OSError:
+            pass
+    return 'aurora'
+
+
 def status():
     dev = read('findmnt', '-no', 'SOURCE', '/boot/efi')
     part = read('lsblk', '-no', 'PARTUUID', dev) if dev else ''
@@ -166,6 +188,7 @@ def status():
     cap_data, cap_src = prism_capsule.load_capsule()
     return dict(
         version=_VERSION,
+        boot_theme=_read_boot_theme(),
         browser_isolation=UI_ISOLATION,
         reconnect_service='Enabled' if reconnect_svc == 'enabled' else 'Manual',
         distro=_detect_distro(),
@@ -378,6 +401,9 @@ def execute_action(action: str, payload: dict | None = None):
         'efi-enable': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'enable'],
         'efi-trial': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'trial'],
         'efi-update': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'update'],
+        'set-theme-aurora': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-aurora'],
+        'set-theme-cupertino': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-cupertino'],
+        'set-theme-glyph': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'set-theme-glyph'],
         'once-win': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-win'],
         'once-lin': ['pkexec', '/usr/bin/python3', '-B', str(ROOT / 'direct.py'), 'once-lin'],
         'clock-utc': ['pkexec', '/usr/bin/timedatectl', 'set-local-rtc', '0', '--adjust-system-clock'],
@@ -427,6 +453,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send((ROOT / 'app.js').read_bytes(), 'text/javascript')
         if self.path == '/assets/prism.svg':
             return self._send((ROOT / 'assets/prism.svg').read_bytes(), 'image/svg+xml')
+        if self.path in ('/docs/theme-aurora.png', '/docs/theme-cupertino.png', '/docs/theme-glyph.png'):
+            tf = ROOT / self.path.lstrip('/')
+            if tf.is_file():
+                return self._send(tf.read_bytes(), 'image/png')
+            return self.send_error(404)
         if self.path == '/api/token':
             return self._send(json.dumps({'token': CSRF_TOKEN}).encode('utf-8'), 'application/json')
         if self.path == '/api/github' or self.path == '/api/github?force=1':

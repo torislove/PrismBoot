@@ -94,6 +94,20 @@ body[data-theme="glyph-matrix"] button.primary{
   box-shadow:3px 3px 0 #6b1111!important;
 }
 
+/* Merged visual theme picker inside Card 1 */
+.theme-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 4px}
+@media(max-width:520px){.theme-picker{grid-template-columns:1fr}}
+.tcard{
+  cursor:pointer;border-radius:14px;padding:6px;text-align:center;
+  background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);
+  transition:transform .14s,border-color .14s,background .14s;
+}
+.tcard:hover{transform:translateY(-2px);border-color:rgba(165,228,255,.65)}
+.tcard.active{border-color:#67e8f9;background:rgba(56,189,248,.18);box-shadow:0 0 18px rgba(56,189,248,.28)}
+.tcard img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;display:block;margin-bottom:5px}
+.tcard b{display:block;font-size:12px;color:#f2f8ff}
+.tcard span{display:block;font-size:10.5px;color:#a8c8ea}
+
 .wrap{max-width:1060px;margin:0 auto;padding:24px 20px 42px}
 header.top{
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -323,10 +337,25 @@ footer.app-foot a{color:#9be7ff;text-decoration:none;font-weight:600}
           </div>
           <span class="badge b-real">REAL BOOTLOADER</span>
         </div>
-        <h4>1. 3D Glass Bootloader</h4>
-        <p>Installs HiDPI <b>Prism.efi</b> (animated India tricolor, adaptive 60/30/20 Hz, huge crisp icons), puts it <b>FIRST</b> in UEFI, and hides duplicate GRUB (hold <code>Shift</code> for recovery).</p>
+        <h4>1. 3D Glass Bootloader &amp; Theme</h4>
+        <p>Pick your boot screen theme below (click to preview live), then click <b>Apply Theme to Bootloader</b> to save it permanently! Also press <code>S</code> anytime in the boot menu.</p>
+        <div class="theme-picker" id="theme-picker">
+          <div class="tcard active" data-pick-theme="aurora" role="button" tabindex="0">
+            <img src="/docs/theme-aurora.png" alt="Aurora Glass theme preview">
+            <b>Aurora Glass</b><span>Signature 3D Glass</span>
+          </div>
+          <div class="tcard" data-pick-theme="cupertino" role="button" tabindex="0">
+            <img src="/docs/theme-cupertino.png" alt="Cupertino Pro theme preview">
+            <b>Cupertino Pro</b><span>macOS Dark Glass</span>
+          </div>
+          <div class="tcard" data-pick-theme="glyph-matrix" role="button" tabindex="0">
+            <img src="/docs/theme-glyph.png" alt="Glyph Matrix 8-Bit theme preview">
+            <b>Glyph 8-Bit</b><span>Nothing OS Arcade</span>
+          </div>
+        </div>
         <div class="btns">
-          <button class="primary" data-act="efi-enable">Make Default</button>
+          <button class="primary" id="btn-apply-theme">Apply Theme to Bootloader</button>
+          <button data-act="efi-enable">Make Default</button>
           <button data-act="efi-trial">Try Once</button>
           <button class="danger" data-act="restore-grub">Restore Stock GRUB</button>
         </div>
@@ -355,14 +384,12 @@ footer.app-foot a{color:#9be7ff;text-decoration:none;font-weight:600}
           </div>
           <span class="badge b-safe">SILENT HELPERS</span>
         </div>
-        <h4>3. Themes, Clock &amp; Wi-Fi/BT Fixes</h4>
-        <p>Switch live between <b>Aurora Glass</b>, <b>Cupertino</b> (macOS frosted), and <b>Glyph Matrix</b> (8-bit Nothing OS), fix UTC clock drift, or reconnect Wi-Fi/BT.</p>
+        <h4>3. Clock &amp; Wi-Fi/BT Fixes</h4>
+        <p>Fix UTC clock drift (stops random OAuth/Antigravity sign-outs!), and silently reconnect Wi-Fi &amp; trusted Bluetooth after login.</p>
         <div class="btns">
-          <button class="primary" data-ui-theme="aurora">Aurora Glass</button>
-          <button data-ui-theme="cupertino">Cupertino</button>
-          <button data-ui-theme="glyph-matrix">Glyph Matrix 8-Bit</button>
-          <button data-act="clock-utc">Fix Clock (UTC)</button>
+          <button class="primary" data-act="clock-utc">Fix Clock (UTC)</button>
           <button data-act="reconnect-run">Reconnect Wi-Fi/BT</button>
+          <button data-act="reconnect-enable">Auto After Login</button>
           <button data-act="theme-cupertino">GRUB Cupertino</button>
           <button data-act="theme-glyph">GRUB Glyph 8-Bit</button>
         </div>

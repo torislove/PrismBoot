@@ -77,6 +77,11 @@ async function loadStatus(){
   if(s.browser_isolation)addPill(`Browsers: ${s.browser_isolation}`,'good')
   if(s.reconnect_service)addPill(`Auto-Reconnect: ${s.reconnect_service}`,s.reconnect_service==='Enabled'?'good':'')
   if(s.version)addPill(`Version: v${s.version}`)
+  if(s.boot_theme){
+    const lbl=s.boot_theme==='cupertino'?'Cupertino Pro':(s.boot_theme==='glyph-matrix'?'Glyph 8-Bit':'Aurora Glass')
+    addPill(`Boot Theme: ${lbl}`,'good')
+    if(!window._themePickedByUser)highlightThemeCard(s.boot_theme)
+  }
   addPill(`Prism.efi: ${s.efi_status}`,/Verified/.test(s.efi_status)?'good':'warn')
   addPill(`GRUB Theme: ${s.theme}`,/active/.test(s.theme)?'good':'warn')
   addPill(`Secure Boot: ${s.secure_boot}`,s.secure_boot==='Disabled'?'good':'warn')
@@ -179,17 +184,35 @@ async function runAction(action,btn,extra){
  }
 }
 
+let selectedTheme='aurora'
+window._themePickedByUser=false
+function highlightThemeCard(t){
+ selectedTheme=t||'aurora'
+ document.querySelectorAll('[data-pick-theme]').forEach(el=>{
+  el.classList.toggle('active',el.dataset.pickTheme===selectedTheme)
+ })
+}
 function applyUiTheme(t){
  document.body.dataset.theme=t||'aurora'
+ highlightThemeCard(t||'aurora')
  try{localStorage.setItem('prism-ui-theme',t||'aurora')}catch{}
 }
 try{applyUiTheme(localStorage.getItem('prism-ui-theme')||'aurora')}catch{}
-document.querySelectorAll('[data-ui-theme]').forEach(btn=>{
- btn.onclick=()=>{
-  applyUiTheme(btn.dataset.uiTheme)
-  showToast(`Switched preview to ${btn.textContent}! (Press S in boot menu too)`)
+document.querySelectorAll('[data-pick-theme]').forEach(card=>{
+ const pick=()=>{
+  window._themePickedByUser=true
+  applyUiTheme(card.dataset.pickTheme)
+  showToast(`Previewing ${card.querySelector('b').textContent}! Click "Apply Theme to Bootloader" to save.`)
  }
+ card.onclick=pick
+ card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}
 })
+if($('btn-apply-theme')){
+ $('btn-apply-theme').onclick=function(){
+  const act=selectedTheme==='cupertino'?'set-theme-cupertino':(selectedTheme==='glyph-matrix'?'set-theme-glyph':'set-theme-aurora')
+  runAction(act,this)
+ }
+}
 
 document.querySelectorAll('[data-act]').forEach(btn=>{
  btn.onclick=()=>runAction(btn.dataset.act,btn)

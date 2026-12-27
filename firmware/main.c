@@ -670,6 +670,15 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
             if (!EFI_ERROR(read_file_on_fs(self_root, L"\\EFI\\PrismBoot\\prism.conf", &cbuf, &clen, 16384))) {
                 prism_conf_parse((const char *)cbuf, clen, &conf); BS->FreePool(cbuf);
             }
+            /* theme.cfg overrides conf.theme cleanly so pressing S in UEFI persists forever without touching custom entries */
+            uint8_t *tbuf = NULL; uint32_t tlen = 0;
+            if (!EFI_ERROR(read_file_on_fs(self_root, L"\\EFI\\PrismBoot\\theme.cfg", &tbuf, &tlen, 256))) {
+                PrismConf tconf; prism_conf_parse((const char *)tbuf, tlen, &tconf);
+                conf.theme = tconf.theme; BS->FreePool(tbuf);
+            } else if (!EFI_ERROR(read_file_on_fs(self_root, L"\\EFI\\PrismBootTest\\theme.cfg", &tbuf, &tlen, 256))) {
+                PrismConf tconf; prism_conf_parse((const char *)tbuf, tlen, &tconf);
+                conf.theme = tconf.theme; BS->FreePool(tbuf);
+            }
             uint8_t *sbuf = NULL; uint32_t slen = 0;
             if (!EFI_ERROR(read_file_on_fs(self_root, L"\\EFI\\PrismBoot\\state.bin", &sbuf, &slen, 512)) && slen == PRISM_STATE_SIZE) {
                 CopyMem(&update_state, sbuf, PRISM_STATE_SIZE);
@@ -978,6 +987,14 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 if (theme_id == PRISM_THEME_CUPERTINO) prism_render_cupertino_backdrop(bg_cache, fw, fh);
                 else if (theme_id == PRISM_THEME_GLYPH) prism_render_glyph_backdrop(bg_cache, fw, fh);
                 else if (aurora_raw) prism_render_backdrop_rgb(aurora_raw, hdr->back_w, hdr->back_h, bg_cache, fw, fh);
+            }
+            /* Persist theme choice safely to fixed-width theme.cfg so it survives reboot! */
+            if (self_root) {
+                const uint8_t *tstr = (theme_id == PRISM_THEME_CUPERTINO) ? (const uint8_t *)"theme = cupertino   \n"
+                                    : (theme_id == PRISM_THEME_GLYPH)     ? (const uint8_t *)"theme = glyph-matrix\n"
+                                    :                                       (const uint8_t *)"theme = aurora      \n";
+                write_file_on_fs(self_root, L"\\EFI\\PrismBoot\\theme.cfg", tstr, 21);
+                write_file_on_fs(self_root, L"\\EFI\\PrismBootTest\\theme.cfg", tstr, 21);
             }
             full_bake = 1;
         } else if (key.UnicodeChar == 'c' || key.UnicodeChar == 'C') {

@@ -119,13 +119,56 @@ def _find_entry_by_pattern(raw: str, pattern: str) -> str | None:
     return None
 
 
+THEME_MAP = {
+    'set-theme-aurora': ('aurora', 'Aurora Glass'),
+    'set-theme-cupertino': ('cupertino', 'Cupertino Pro'),
+    'set-theme-glyph': ('glyph-matrix', 'Glyph Matrix 8-Bit'),
+}
+
+
+def _write_theme_files(theme_slug: str) -> None:
+    """Safely persist selected UEFI theme to theme.cfg and prism.conf (plus legacy dir if present)."""
+    fixed = f'theme = {theme_slug:<12}\n'.encode('ascii')
+    for d in (EFI.parent, LEGACY_EFI.parent):
+        if not d.exists():
+            continue
+        tcfg = d / 'theme.cfg'
+        tcfg.write_bytes(fixed)
+        pconf = d / 'prism.conf'
+        if pconf.exists():
+            lines = pconf.read_text(encoding='utf-8', errors='ignore').splitlines()
+            out = []
+            replaced = False
+            for ln in lines:
+                if re.match(r'^\s*theme\s*=', ln, re.I):
+                    out.append(f'theme = {theme_slug}')
+                    replaced = True
+                else:
+                    out.append(ln)
+            if not replaced:
+                out.insert(0, f'theme = {theme_slug}')
+            pconf.write_text('\n'.join(out) + '\n', encoding='utf-8')
+        else:
+            pconf.write_text(f'theme = {theme_slug}\n', encoding='utf-8')
+    os.sync()
+
+
 def main(action: str) -> None:
     require(
-        action in ('trial', 'quick', 'enable', 'update', 'once-win', 'once-lin', 'undo'),
+        action in ('trial', 'quick', 'enable', 'update', 'once-win', 'once-lin', 'undo', *THEME_MAP.keys()),
         f'Unknown action: {action}',
     )
     require(os.geteuid() == 0, 'Administrator approval required.')
     os.environ.update(PATH='/usr/sbin:/usr/bin:/sbin:/bin', LC_ALL='C')
+
+    if action in THEME_MAP:
+        slug, label = THEME_MAP[action]
+        require(EFI.parent.exists() or LEGACY_EFI.parent.exists(), 'PrismBoot is not installed on /boot/efi yet. Click Make Default first.')
+        _write_theme_files(slug)
+        chk = (EFI.parent / 'theme.cfg').read_text(encoding='ascii', errors='ignore') if (EFI.parent / 'theme.cfg').exists() else ''
+        require(slug in chk, 'Theme verification failed after write.')
+        print(f'Verified! Bootloader theme saved: {label} ({slug}). It will show on your next restart!')
+        return
 
     dev = run('findmnt', '-no', 'SOURCE', '-M', str(ESP))
     parent, part, uuid = run('lsblk', '-no', 'PKNAME,PARTN,PARTUUID', dev).split()
