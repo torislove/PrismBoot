@@ -166,10 +166,19 @@ def main(action: str) -> None:
     if action in THEME_MAP:
         slug, label = THEME_MAP[action]
         require(EFI.parent.exists() or LEGACY_EFI.parent.exists(), 'PrismBoot is not installed on /boot/efi yet. Click Make Default first.')
+        # Auto-upgrade Prism.efi if outdated so new themes (Chomp Arcade, Nebula 3D Warp) always work immediately!
+        src_efi = Path(__file__).resolve().parent / 'firmware/target/Prism.efi'
+        upgraded = False
+        if src_efi.is_file():
+            for tgt in (EFI, LEGACY_EFI):
+                if tgt.exists() and hashlib.sha256(tgt.read_bytes()).hexdigest() != DIGEST:
+                    _install_image(tgt)
+                    upgraded = True
         _write_theme_files(slug)
         chk = (EFI.parent / 'theme.cfg').read_text(encoding='ascii', errors='ignore') if (EFI.parent / 'theme.cfg').exists() else ''
         require(slug in chk, 'Theme verification failed after write.')
-        print(f'Verified! Bootloader theme saved: {label} ({slug}). It will show on your next restart!')
+        note = ' (and upgraded Prism.efi to the latest build!)' if upgraded else ''
+        print(f'Verified! Bootloader theme saved: {label} ({slug}){note} It will show on your next restart!')
         return
 
     dev = run('findmnt', '-no', 'SOURCE', '-M', str(ESP))
