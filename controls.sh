@@ -12,6 +12,10 @@ case "$action" in
  Restore*) op=restore;;
  *) exit;;
 esac
+if [[ "$op" == install && -x /etc/grub.d/98_prism_maintenance ]]; then
+ zenity --info --text="PrismBoot GRUB controls are already installed. No further approval is needed. The GRUB menu is static. Animated firmware is a separate experimental build."
+ exit 0
+fi
 zenity --question --width=510 --title="Confirm boot setting" --text="$action?
 
 Experimental. Have a working recovery route and your BitLocker recovery key if enabled. Maintenance selects the specified system after 8 seconds for a fixed number of GRUB visits. Press an arrow key to intervene. It cannot detect when an update finishes. No reboot will be requested." || exit
