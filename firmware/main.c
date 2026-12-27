@@ -260,14 +260,14 @@ static void compute_layout(uint32_t fw, uint32_t fh, uint32_t count, uint32_t se
     if (L->gap < 18) L->gap = 18;
     int32_t total_w = (int32_t)L->visible * L->card_w + ((int32_t)L->visible - 1) * L->gap;
     L->start_x = ((int32_t)fw - total_w) / 2;
-    L->base_y = (int32_t)(fh / 2) - L->card_h / 2 + 22;
+    L->base_y = (int32_t)(fh / 2) - L->card_h / 2 - 4;
     uint32_t slot = selected - L->start;
     L->sel_x = L->start_x + (int32_t)slot * (L->card_w + L->gap);
-    L->sel_y = L->base_y - 18;
+    L->sel_y = L->base_y - 16;
     L->box_x = L->sel_x - 36; if (L->box_x < 0) L->box_x = 0;
-    L->box_y = L->sel_y - 36; if (L->box_y < 168) L->box_y = 168;
+    L->box_y = L->sel_y - 36; if (L->box_y < 120) L->box_y = 120;
     L->box_w = L->card_w + 72; if (L->box_x + L->box_w > (int32_t)fw) L->box_w = (int32_t)fw - L->box_x;
-    L->box_h = L->card_h + 88; if (L->box_y + L->box_h > (int32_t)fh - 78) L->box_h = (int32_t)fh - 78 - L->box_y;
+    L->box_h = L->card_h + 88; if (L->box_y + L->box_h > (int32_t)fh - 118) L->box_h = (int32_t)fh - 118 - L->box_y;
 }
 
 static void draw_card_contents(
@@ -369,38 +369,17 @@ static void bake_scene(
         CopyMem(static_buf, (VOID *)bg_cache, (UINTN)fw * fh * 4);
     }
 
+    /* Ultra-clean, calm top header: logo + brand + headline only (zero clutter!) */
     int32_t bw = prism_aa_width(f_ui, "P R I S M B O O T");
     int32_t bx = ((int32_t)fw - (bw + 42)) / 2;
-    prism_draw_logo(static_buf, fw, fh, bx + 14, 42, 17);
-    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 33, "P R I S M B O O T", 228, 242, 255, 255);
-    const char *brand_sub = "by Kadiyala Manoj  |  scraper.co.in  |  Made with love in India";
-    prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, brand_sub)) / 2, 54, brand_sub, 255, 214, 150, 232);
-
-    char sp[128]; sp[0] = '\0';
-    append_u32(sp, sizeof(sp), count);
-    append_str(sp, sizeof(sp), " entries  |  ");
-    if (countdown > 0) { append_str(sp, sizeof(sp), "Start in "); append_u32(sp, sizeof(sp), (uint32_t)countdown); append_str(sp, sizeof(sp), "s"); }
-    else append_str(sp, sizeof(sp), "Wait mode");
-    append_str(sp, sizeof(sp), "  |  ");
-    if (reduced_motion) append_str(sp, sizeof(sp), "Static");
-    else { append_u32(sp, sizeof(sp), target_hz); append_str(sp, sizeof(sp), " Hz Glass"); }
-    if (high_contrast) append_str(sp, sizeof(sp), "  |  High Contrast");
-
-    int32_t spw = prism_aa_width(f_ui, sp) + 34;
-    prism_draw_pill(static_buf, fw, fh, ((int32_t)fw - spw) / 2, 78, spw, 28,
-                    high_contrast ? 20 : 12, high_contrast ? 20 : 28, high_contrast ? 20 : 58, 182,
-                    high_contrast ? 255 : 145, high_contrast ? 255 : 215, high_contrast ? 0 : 255, 175);
-    prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, 81, sp, 214, 240, 255, 255);
+    prism_draw_logo(static_buf, fw, fh, bx + 14, 38, 16);
+    prism_aa_draw(static_buf, fw, fh, f_ui, bx + 40, 29, "P R I S M B O O T", 226, 240, 255, 250);
 
     const char *headline = show_about ? "About PrismBoot & Kadiyala Manoj"
                           : show_help ? "All PrismBoot Features & Controls"
                           : (status_banner && status_banner[0]) ? status_banner
                           : "Where would you like to start?";
-    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 112, headline, 255, 255, 255, 255);
-    if (!any_modal) {
-        const char *tip = "Arrows or Mouse to pick OS, Enter to start.  H: Features  |  A: About & Contribute";
-        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, tip)) / 2, 152, tip, 196, 224, 252, 230);
-    }
+    prism_aa_draw(static_buf, fw, fh, f_title, ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 72, headline, 255, 255, 255, 255);
 
     if (show_about) {
         int32_t mw = (int32_t)(fw * 80 / 100); if (mw > 1020) mw = 1020;
@@ -467,22 +446,34 @@ static void bake_scene(
                                f_card, f_ui, &entries[idx], cx, L->base_y + 8, L->card_w, L->card_h,
                                0, idx == default_idx, high_contrast);
         }
+        /* Page pill merged cleanly into bottom status bar above dock */
+    }
+
+    if (!any_modal) {
+        /* Single calm status pill cleanly grouped at the bottom above the dock */
+        char sp[160]; sp[0] = '\0';
+        append_u32(sp, sizeof(sp), count);
+        append_str(sp, sizeof(sp), " entries  |  ");
+        if (countdown > 0) { append_str(sp, sizeof(sp), "Start in "); append_u32(sp, sizeof(sp), (uint32_t)countdown); append_str(sp, sizeof(sp), "s"); }
+        else append_str(sp, sizeof(sp), "Wait mode");
+        append_str(sp, sizeof(sp), "  |  ");
+        if (reduced_motion) append_str(sp, sizeof(sp), "Static");
+        else { append_u32(sp, sizeof(sp), target_hz); append_str(sp, sizeof(sp), " Hz Glass"); }
         if (count > CARDS_PER_PAGE) {
             uint32_t pages = (count + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE;
-            char pbuf[96]; pbuf[0] = '\0';
-            append_str(pbuf, sizeof(pbuf), "Page ");
-            append_u32(pbuf, sizeof(pbuf), L->page + 1);
-            append_str(pbuf, sizeof(pbuf), " of ");
-            append_u32(pbuf, sizeof(pbuf), pages);
-            append_str(pbuf, sizeof(pbuf), "  |  Tab to switch  |  Wi-Fi/BT resume after login");
-            int32_t pw = prism_aa_width(f_ui, pbuf) + 30;
-            int32_t py = L->base_y + L->card_h + 46;
-            if (py < (int32_t)fh - 104) {
-                prism_draw_pill(static_buf, fw, fh, ((int32_t)fw - pw) / 2, py, pw, 28,
-                                12, 26, 56, 175, 140, 200, 255, 155);
-                prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, pbuf)) / 2, py + 4, pbuf, 208, 232, 255, 245);
-            }
+            append_str(sp, sizeof(sp), "  |  Page ");
+            append_u32(sp, sizeof(sp), L->page + 1);
+            append_str(sp, sizeof(sp), "/");
+            append_u32(sp, sizeof(sp), pages);
         }
+        if (high_contrast) append_str(sp, sizeof(sp), "  |  High Contrast");
+
+        int32_t spw = prism_aa_width(f_ui, sp) + 34;
+        int32_t spy = (int32_t)fh - 110;
+        prism_draw_pill(static_buf, fw, fh, ((int32_t)fw - spw) / 2, spy, spw, 28,
+                        high_contrast ? 20 : 12, high_contrast ? 20 : 28, high_contrast ? 20 : 58, 178,
+                        high_contrast ? 255 : 145, high_contrast ? 255 : 215, high_contrast ? 0 : 255, 165);
+        prism_aa_draw(static_buf, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, sp)) / 2, spy + 4, sp, 214, 240, 255, 255);
     }
 
     const char *dock[] = {"Arrows", "Enter", "Tab Page", "H Help", "A About", "C Contrast", "M Motion", "T Text", "F UEFI", "R Reboot", "P Off", "Esc Exit"};
@@ -718,7 +709,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 }
             } else {
                 st->ConOut->ClearScreen(st->ConOut);
-                Print(L"PRISMBOOT v0.6  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
+                Print(L"PRISMBOOT v0.7  |  Made with love in India  |  Kadiyala Manoj  |  scraper.co.in\r\n");
                 if (status_banner) Print(L"%a\r\n", status_banner);
                 Print(L"\r\n");
                 for (uint32_t i = 0; i < entry_count; i++) {

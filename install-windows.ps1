@@ -84,7 +84,7 @@ try {
         }
     }
 
-    Set-Content -LiteralPath (Join-Path $InstallDir '.installed') -Value '0.6.1' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $InstallDir '.installed') -Value '0.7.0' -Encoding UTF8
     Write-Host ""
     Write-Host "PrismBoot Windows Companion installed to: $InstallDir" -ForegroundColor Green
     Write-Host "Launching PrismBoot Windows GUI..." -ForegroundColor Cyan

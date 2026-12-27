@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PrismBoot</AssemblyName>
+    <RootNamespace>PrismBoot</RootNamespace>
+    <Version>0.7.0</Version>
+    <Authors>Kadiyala Manoj</Authors>
+    <Company>scraper.co.in</Company>
+    <Product>PrismBoot</Product>
+    <Description>Free 3D Liquid-Glass Multi-Boot Companion by Kadiyala Manoj (scraper.co.in). Made with love in India.</Description>
+    <ApplicationIcon>prism.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>
