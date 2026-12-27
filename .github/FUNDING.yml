@@ -1,5 +1,6 @@
-# Enables the GitHub "Sponsor" button on https://github.com/torislove/PrismBoot
-# Uncomment and replace with your exact handles when ready:
+# GitHub Sponsor button configuration for https://github.com/torislove/PrismBoot
+custom:
+  - https://scraper.co.in
+  - https://scraper.co.in/pricing/
+# Optional: uncomment and add your handle if you create a Buy Me a Coffee page:
 # buy_me_a_coffee: your-handle
-# custom: ['https://scraper.co.in', 'https://razorpay.me/@your-handle']
-custom: ['https://scraper.co.in']

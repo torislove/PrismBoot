@@ -3,8 +3,15 @@
 <p align="center">Free, open-source multi-boot manager for Windows and Linux. Choose your OS. Keep a way back.</p>
 
 <p align="center">
-  <img src="docs/boot-preview.png" width="49%" alt="PrismBoot 3D Liquid-Glass UEFI Menu (OVMF)">
-  <img src="docs/boot-help.png" width="49%" alt="PrismBoot Features & Controls Modal (OVMF)">
+  <img src="https://img.shields.io/badge/Made%20with%20%E2%99%A5%20in-India-ff9933?style=for-the-badge&labelColor=138808" alt="Made with love in India">
+  <img src="https://img.shields.io/badge/License-Apache--2.0-38bdf8?style=for-the-badge" alt="Apache-2.0">
+  <img src="https://img.shields.io/badge/UEFI-916%20KB-6366f1?style=for-the-badge" alt="916 KB UEFI">
+</p>
+
+<p align="center">
+  <img src="docs/boot-preview.png" width="32%" alt="PrismBoot 3D Liquid-Glass UEFI Menu (OVMF)">
+  <img src="docs/boot-help.png" width="32%" alt="PrismBoot Features & Controls Modal (OVMF)">
+  <img src="docs/boot-about.png" width="32%" alt="PrismBoot About, Problems & Solutions Modal (OVMF)">
 </p>
 
 **Open-source · Apache-2.0 · Linux & Windows · Multi-distro UEFI · 915 KB `Prism.efi`**
@@ -64,11 +71,13 @@ Run `install-windows.ps1` (no admin required) to install the Windows companion w
 | Support developer | [docs/SUPPORT.md](docs/SUPPORT.md) |
 | Contributing & security | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) |
 
-## Support the developer
+## Made with ♥ in India · Support the developer
 
 Created by **Kadiyala Manoj** — free and open-source under [Apache-2.0](LICENSE).
 
-- Website: **https://scraper.co.in**
-- Buy Me a Coffee & Razorpay: see [docs/SUPPORT.md](docs/SUPPORT.md) (and `.github/FUNDING.yml` to wire your exact sponsor handles into GitHub's Sponsor button).
+- **Website:** https://scraper.co.in
+- **Razorpay (UPI / INR / Cards):** https://scraper.co.in/pricing/
+- **Support & Contact:** https://scraper.co.in/contact/ (`support@scraper.co.in`)
+- **More details:** [docs/SUPPORT.md](docs/SUPPORT.md) · `.github/FUNDING.yml` (enables GitHub's native **Sponsor** button)
 
 Third-party operating-system names identify compatibility targets. Always keep firmware recovery and offline BitLocker recovery keys accessible before changing boot order.

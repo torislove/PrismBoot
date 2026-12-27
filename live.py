@@ -129,12 +129,18 @@ def dashboard() -> bytes:
     #health div.warn{border-left-color:#ffbe5c}
     #health small{margin:0 0 6px;display:block;color:#a8c6e8;font-size:12px;letter-spacing:.04em}
     footer a{color:#e7f3ff;text-decoration:none;background:#ffffff12;border:1px solid #ffffff42;border-radius:30px;padding:10px 18px;font-size:14px}
+    .india{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:7px 16px;border-radius:999px;background:#ffffff10;border:1px solid #ffffff38;font-size:13px;color:#edf5ff;position:relative;overflow:hidden}
+    .india:before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#ff9933,#ffffff,#138808,#ff9933);background-size:200% 100%;animation:tri 4s linear infinite}
+    .heart{display:inline-block;color:#ff6b81;animation:pulse 1.5s ease-in-out infinite}
+    .flag{display:inline-block;width:18px;height:12px;border-radius:2px;background:linear-gradient(180deg,#ff9933 33.3%,#ffffff 33.3% 66.6%,#138808 66.6%);box-shadow:0 0 6px #ffffff44}
+    @keyframes tri{to{background-position:200% 0}}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
     p{margin:32px 0 8px}[hidden]{display:none!important}#detail{line-height:1.45}
     </style><main><header>PRISMBOOT &nbsp; / &nbsp; LIVE ON THIS COMPUTER</header>
     <div id=banner aria-live=polite><strong id=headline>Checking firmware…</strong><div id=detail></div><div id=track></div></div>
     <section></section><p id=choice>Choose a card to inspect its boot entry.</p>
     <div id=health></div><footer><button id=refresh>Check now</button><a href="/diagnostics" download="prismboot-diagnostics.json">Save health report</a><a href="/preview">Try simulator</a></footer>
-    <small id=stamp></small><small>Developer: Kadiyala Manoj · <a href="https://scraper.co.in" target="_blank" rel="noopener">scraper.co.in</a> · <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a> · Support: Buy Me a Coffee &amp; Razorpay (Apache-2.0)</small></main>
+    <small id=stamp></small>
+    <div class=india><span class=flag aria-hidden=true></span> Made with <span class=heart aria-hidden=true>♥</span> in India · Developer: Kadiyala Manoj · <a href="https://scraper.co.in" target="_blank" rel="noopener">scraper.co.in</a> · <a href="https://scraper.co.in/pricing/" target="_blank" rel="noopener">Razorpay Support</a> · <a href="https://github.com/torislove/PrismBoot" target="_blank" rel="noopener">GitHub</a></div></main>
     <script>const logos="""
         + json.dumps(images)
         + """;</script><script src="/live.js"></script>"""

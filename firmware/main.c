@@ -251,11 +251,12 @@ static void render_scene(
     const PrismAAFont *f_ui,
     const BootEntry *entries, uint32_t count,
     uint32_t selected, uint32_t default_idx,
-    int high_contrast, int reduced_motion, int show_help,
+    int high_contrast, int reduced_motion, int show_help, int show_about,
     int16_t countdown, int frame_idx,
     const char *status_banner,
     int partial_only
 ) {
+    int any_modal = show_help || show_about;
     int32_t page = (int32_t)(selected / CARDS_PER_PAGE);
     uint32_t start = (uint32_t)page * CARDS_PER_PAGE;
     uint32_t visible = (count > start) ? (count - start) : 0;
@@ -272,7 +273,7 @@ static void render_scene(
 
     /* Clear full frame or just the active card strip on animation ticks */
     int32_t dirty_y0 = 0, dirty_h = (int32_t)fh;
-    if (partial_only && !show_help && !high_contrast) {
+    if (partial_only && !any_modal && !high_contrast) {
         dirty_y0 = base_y - 62;
         if (dirty_y0 < 170) dirty_y0 = 170;
         dirty_h = (base_y + card_h + 44) - dirty_y0;
@@ -316,21 +317,64 @@ static void render_scene(
                       status_pill, 210, 238, 255, 255);
 
         /* Main headline + simple one-line explanation */
-        const char *headline = show_help ? "All PrismBoot Features & Controls"
+        const char *headline = show_about ? "About PrismBoot & Developer"
+                              : show_help ? "All PrismBoot Features & Controls"
                               : (status_banner && status_banner[0]) ? status_banner
                               : "Where would you like to start?";
         prism_aa_draw(fb, fw, fh, f_title,
                       ((int32_t)fw - prism_aa_width(f_title, headline)) / 2, 108,
                       headline, 255, 255, 255, 255);
-        if (!show_help) {
-            const char *tip = "Use Arrow keys to pick Windows or Linux, then press Enter. Press H to see all features.";
+        if (!any_modal) {
+            const char *tip = "Use Arrow keys to pick Windows or Linux, then press Enter.  H: Features  |  A: About & Contribute";
             prism_aa_draw(fb, fw, fh, f_ui,
                           ((int32_t)fw - prism_aa_width(f_ui, tip)) / 2, 148,
                           tip, 192, 222, 252, 225);
         }
     }
 
-    if (show_help) {
+    if (show_about) {
+        int32_t mw = (int32_t)(fw * 80 / 100);
+        if (mw > 1020) mw = 1020;
+        int32_t mh = (int32_t)(fh * 62 / 100);
+        int32_t mx = ((int32_t)fw - mw) / 2;
+        int32_t my = 176;
+        prism_draw_liquid_card(fb, bg_cache, fw, fh, mx, my, mw, mh, 28,
+                               255, 153, 51, 1, high_contrast, 0, (frame_idx * 38) % 1000);
+        const char *dev = "Developer: Kadiyala Manoj   |   Made with love in India   |   scraper.co.in   |   Apache-2.0";
+        prism_aa_draw(fb, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, dev)) / 2, my + 24,
+                      dev, 255, 210, 140, 255);
+
+        const char *sec = "PROBLEMS WE SOLVE  ->  PRISMBOOT SOLUTIONS";
+        prism_aa_draw(fb, fw, fh, f_ui, mx + 44, my + 60, sec, 145, 232, 255, 255);
+        const char *probs[] = {
+            "1. Windows updates hide Linux?",
+            "2. Menu vanishes too fast?",
+            "3. Fear of breaking boot?",
+            "4. Hard to read or bad display?",
+            "5. Clock drift & Wi-Fi/BT drop?",
+            "6. Multi-distro & extra disks?",
+        };
+        const char *sols[] = {
+            "Keeps fallback safe + CRC32 bounded update routing (state.bin)",
+            "Wait mode by default -- nothing starts until you press Enter",
+            "Auto-backup, dry-run diff, one-click Restore, never deletes OS",
+            "3D Glass + High Contrast (C) + Motion toggle (M) + Text (T)",
+            "UTC clock check + auto-reconnect after sign-in (OS companion)",
+            "Auto-scans all EFI drives + 23 icons + custom prism.conf",
+        };
+        int32_t rh = (mh - 178) / 6;
+        for (int i = 0; i < 6; i++) {
+            int32_t ry = my + 92 + i * rh;
+            prism_aa_draw(fb, fw, fh, f_ui, mx + 44, ry, probs[i], 255, 198, 130, 255);
+            prism_aa_draw(fb, fw, fh, f_ui, mx + 336, ry, sols[i], 232, 244, 255, 255);
+        }
+        const char *inv1 = "OPEN INVITATION: Help make PrismBoot better! Add distros, icons, translations, or features:";
+        const char *inv2 = "github.com/torislove/PrismBoot   |   Support (Razorpay): scraper.co.in/pricing/   |   A / Esc to close";
+        prism_aa_draw(fb, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, inv1)) / 2, my + mh - 68,
+                      inv1, 150, 245, 185, 255);
+        prism_aa_draw(fb, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, inv2)) / 2, my + mh - 40,
+                      inv2, 196, 224, 255, 245);
+    } else if (show_help) {
         int32_t mw = (int32_t)(fw * 3 / 4);
         if (mw > 940) mw = 940;
         int32_t mh = (int32_t)(fh * 58 / 100);
@@ -449,7 +493,7 @@ static void render_scene(
 
     if (!partial_only) {
         /* Page indicator pill */
-        if (!show_help && count > CARDS_PER_PAGE) {
+        if (!any_modal && count > CARDS_PER_PAGE) {
             uint32_t pages = (count + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE;
             char pbuf[96]; pbuf[0] = '\0';
             append_str(pbuf, sizeof(pbuf), "Page ");
@@ -469,10 +513,10 @@ static void render_scene(
 
         /* Bottom interactive feature dock */
         const char *dock[] = {
-            "Arrows Select", "Enter Boot", "Tab Page", "H Help",
+            "Arrows", "Enter Boot", "Tab Page", "H Help", "A About",
             "C Contrast", "M Motion", "T Text", "F UEFI", "R Reboot", "P Off", "Esc Exit"
         };
-        int32_t dock_n = 11;
+        int32_t dock_n = 12;
         int32_t dgap = 8;
         int32_t total_dw = 0;
         for (int i = 0; i < dock_n; i++) total_dw += prism_aa_width(f_ui, dock[i]) + 20;
@@ -488,11 +532,33 @@ static void render_scene(
             prism_aa_draw(fb, fw, fh, f_ui, dx + 10, dy + 5, dock[i], 222, 238, 255, 255);
             dx += pw + dgap;
         }
-        /* Subtle developer credit + support link line below dock */
-        const char *credit = "Developer: Kadiyala Manoj  |  scraper.co.in  |  Support: Buy Me a Coffee & Razorpay  |  Apache-2.0";
-        prism_aa_draw(fb, fw, fh, f_ui,
-                      ((int32_t)fw - prism_aa_width(f_ui, credit)) / 2, (int32_t)fh - 32,
-                      credit, 168, 198, 232, 200);
+        /* Subtle animated Made in India tricolor shimmer + developer credit */
+        const char *credit = "Made with love in India  |  Developer: Kadiyala Manoj  |  scraper.co.in  |  Apache-2.0";
+        int32_t cw = prism_aa_width(f_ui, credit);
+        int32_t cx = ((int32_t)fw - (cw + 36)) / 2;
+        int32_t cy = (int32_t)fh - 31;
+        /* Tiny animated saffron / white / green tricolor bar beside credit */
+        int32_t fx = cx, fy = cy + 3;
+        int32_t wave_s = reduced_motion ? 0 : (kFloatWave[frame_idx % 24] / 4);
+        for (int32_t px = 0; px < 24; px++) {
+            for (int32_t py = 0; py < 12; py++) {
+                int32_t gy = fy + py + ((px > 12) ? wave_s : 0);
+                int32_t gx = fx + px;
+                if (gy < 0 || gy >= (int32_t)fh || gx < 0 || gx >= (int32_t)fw) continue;
+                uint8_t *dst = fb + ((uint32_t)gy * fw + (uint32_t)gx) * 4;
+                if (py < 4) { dst[0] = 51; dst[1] = 153; dst[2] = 255; dst[3] = 255; }       /* Saffron #FF9933 */
+                else if (py < 8) { dst[0] = 255; dst[1] = 255; dst[2] = 255; dst[3] = 255; } /* White */
+                else { dst[0] = 8; dst[1] = 136; dst[2] = 19; dst[3] = 255; }                /* India Green #138808 */
+            }
+        }
+        /* Tiny navy Ashoka Chakra center dot */
+        if (fy + 5 >= 0 && fy + 6 < (int32_t)fh) {
+            for (int32_t px = 11; px <= 13; px++) {
+                uint8_t *dst = fb + ((uint32_t)(fy + 5) * fw + (uint32_t)(fx + px)) * 4;
+                dst[0] = 128; dst[1] = 0; dst[2] = 0; dst[3] = 255;
+            }
+        }
+        prism_aa_draw(fb, fw, fh, f_ui, cx + 32, cy, credit, 196, 218, 244, 225);
     }
 
     g->Blt(g, (EFI_GRAPHICS_OUTPUT_BLT_PIXEL *)(fb + (UINTN)dirty_y0 * fw * 4),
@@ -659,6 +725,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
     int high_contrast = conf.high_contrast;
     int reduced_motion = conf.reduced_motion;
     int show_help = 0;
+    int show_about = 0;
     int16_t countdown = conf.timeout;
     const PrismAssetHeader *hdr = (const PrismAssetHeader *)_binary_art_pak_start;
 
@@ -707,7 +774,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                 render_scene(g, bg_cache, fb, fw, fh, hdr, _binary_art_pak_start, icon_scratch,
                              &f_title, &f_card, &f_ui,
                              entries, entry_count, selected, default_idx,
-                             high_contrast, reduced_motion, show_help,
+                             high_contrast, reduced_motion, show_help, show_about,
                              countdown, frame_idx, status_banner,
                              !full_redraw && anim_redraw);
             } else {
@@ -733,7 +800,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
             tick_div++;
             if (tick_div >= 13) { /* ~1 s */
                 tick_div = 0;
-                if (countdown > 0 && !show_help) {
+                if (countdown > 0 && !show_help && !show_about) {
                     countdown--;
                     full_redraw = 1;
                     if (countdown == 0) {
@@ -744,7 +811,7 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
                     }
                 }
             }
-            if (graphics && !reduced_motion && !high_contrast && !show_help) {
+            if (graphics && !reduced_motion && !high_contrast && !show_help && !show_about) {
                 frame_idx++;
                 anim_redraw = 1;
             }
@@ -755,9 +822,10 @@ EFI_STATUS efi_main(EFI_HANDLE self, EFI_SYSTEM_TABLE *st) {
         if (EFI_ERROR(st->ConIn->ReadKeyStroke(st->ConIn, &key))) continue;
         if (countdown > 0) { countdown = -1; full_redraw = 1; }
 
-        if (key.UnicodeChar == 'h' || key.UnicodeChar == 'H') { show_help = !show_help; full_redraw = 1; continue; }
-        if (show_help) {
-            if (key.ScanCode == SCAN_ESC) { show_help = 0; full_redraw = 1; }
+        if (key.UnicodeChar == 'h' || key.UnicodeChar == 'H') { show_help = !show_help; show_about = 0; full_redraw = 1; continue; }
+        if (key.UnicodeChar == 'a' || key.UnicodeChar == 'A') { show_about = !show_about; show_help = 0; full_redraw = 1; continue; }
+        if (show_help || show_about) {
+            if (key.ScanCode == SCAN_ESC) { show_help = 0; show_about = 0; full_redraw = 1; }
             continue;
         }
         if (key.ScanCode == SCAN_ESC) { st->ConOut->ClearScreen(st->ConOut); break; }

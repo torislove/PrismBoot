@@ -157,7 +157,7 @@ case "$(zenity --list --title=PrismBoot \
   '7. Go back to normal boot (Undo all)' \
   '8. Run safety checks (No changes)' \
   '9. Save health report to Desktop' \
-  '10. Support Developer (scraper.co.in)')" in
+  '10. Made in India · Support (scraper.co.in)')" in
   1.*) open_live ;;
   2.*) xdg-open "$APP_DIR/index.html" ;;
   3.*) grub_theme_menu ;;
@@ -175,7 +175,7 @@ case "$(zenity --list --title=PrismBoot \
   8.*) run_self_tests ;;
   9.*) export_diagnostics ;;
   10.*)
-    xdg-open "https://scraper.co.in" 2>/dev/null || true
+    xdg-open "https://scraper.co.in/pricing/" 2>/dev/null || true
     xdg-open "https://github.com/torislove/PrismBoot" 2>/dev/null || true
     ;;
 esac
