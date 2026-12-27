@@ -55,7 +55,7 @@ else
   rm -rf "$APP_DIR"
   mkdir -p "$APP_DIR"
   for item in \
-    README.md LICENSE CONTRIBUTING.md SECURITY.md \
+    README.md LICENSE LICENSE-MIT DISCLAIMER.md CONTRIBUTING.md SECURITY.md \
     index.html live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py direct.py \
     install.sh install-windows.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
     help.grub maintenance.grub power.grub trial.grub \

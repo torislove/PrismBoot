@@ -340,7 +340,7 @@ static void render_scene(
         int32_t my = 176;
         prism_draw_liquid_card(fb, bg_cache, fw, fh, mx, my, mw, mh, 28,
                                255, 153, 51, 1, high_contrast, 0, (frame_idx * 38) % 1000);
-        const char *dev = "Developer: Kadiyala Manoj   |   Made with love in India   |   scraper.co.in   |   Apache-2.0";
+        const char *dev = "Developer: Kadiyala Manoj   |   Made with love in India   |   scraper.co.in   |   MIT / Apache-2.0";
         prism_aa_draw(fb, fw, fh, f_ui, ((int32_t)fw - prism_aa_width(f_ui, dev)) / 2, my + 24,
                       dev, 255, 210, 140, 255);
 
@@ -533,7 +533,7 @@ static void render_scene(
             dx += pw + dgap;
         }
         /* Subtle animated Made in India tricolor shimmer + developer credit */
-        const char *credit = "Made with love in India  |  Developer: Kadiyala Manoj  |  scraper.co.in  |  Apache-2.0";
+        const char *credit = "Made with love in India  |  Kadiyala Manoj  |  scraper.co.in  |  MIT / Apache-2.0  |  AS-IS Experimental";
         int32_t cw = prism_aa_width(f_ui, credit);
         int32_t cx = ((int32_t)fw - (cw + 36)) / 2;
         int32_t cy = (int32_t)fh - 31;

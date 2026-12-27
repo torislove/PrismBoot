@@ -4,7 +4,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Made%20with%20%E2%99%A5%20in-India-ff9933?style=for-the-badge&labelColor=138808" alt="Made with love in India">
-  <img src="https://img.shields.io/badge/License-Apache--2.0-38bdf8?style=for-the-badge" alt="Apache-2.0">
+  <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-38bdf8?style=for-the-badge" alt="Dual Licensed MIT OR Apache-2.0">
+  <img src="https://img.shields.io/badge/Status-Experimental-f59e0b?style=for-the-badge" alt="Experimental">
   <img src="https://img.shields.io/badge/UEFI-916%20KB-6366f1?style=for-the-badge" alt="916 KB UEFI">
 </p>
 
@@ -14,7 +15,9 @@
   <img src="docs/boot-about.png" width="32%" alt="PrismBoot About, Problems & Solutions Modal (OVMF)">
 </p>
 
-**Open-source · Apache-2.0 · Linux & Windows · Multi-distro UEFI · 915 KB `Prism.efi`**
+**Open-source · Dual-licensed MIT OR Apache-2.0 · Experimental · Linux & Windows · Multi-distro UEFI · 920 KB `Prism.efi`**
+
+> **Experimental Software — Strict "AS IS" Policy:** PrismBoot is provided **AS IS with NO WARRANTY and NO LIABILITY**. Read [DISCLAIMER.md](DISCLAIMER.md) before changing boot settings, test in a VM first, and always keep backups and offline BitLocker/LUKS recovery keys.
 
 PrismBoot helps anyone who switches between Windows and Linux (Ubuntu, Debian, Fedora, Arch, Linux Mint, openSUSE, Pop!_OS, Manjaro, NixOS, Rocky, AlmaLinux, Gentoo, Kali, elementary OS):
 
@@ -71,13 +74,14 @@ Run `install-windows.ps1` (no admin required) to install the Windows companion w
 | Support developer | [docs/SUPPORT.md](docs/SUPPORT.md) |
 | Contributing & security | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) |
 
-## Made with ♥ in India · Support the developer
+## Made with ♥ in India · Licensing & Support
 
-Created by **Kadiyala Manoj** — free and open-source under [Apache-2.0](LICENSE).
+Created by **Kadiyala Manoj** — **free for anyone to use, modify, and share** under your choice of **[MIT License](LICENSE-MIT)** or **[Apache-2.0](LICENSE)** (see [DISCLAIMER.md](DISCLAIMER.md)).
 
 - **Website:** https://scraper.co.in
 - **Razorpay (UPI / INR / Cards):** https://scraper.co.in/pricing/
 - **Support & Contact:** https://scraper.co.in/contact/ (`support@scraper.co.in`)
-- **More details:** [docs/SUPPORT.md](docs/SUPPORT.md) · `.github/FUNDING.yml` (enables GitHub's native **Sponsor** button)
+- **GitHub:** https://github.com/torislove/PrismBoot
+- **More details:** [docs/SUPPORT.md](docs/SUPPORT.md) · `.github/FUNDING.yml` (GitHub **Sponsor** button)
 
 Third-party operating-system names identify compatibility targets. Always keep firmware recovery and offline BitLocker recovery keys accessible before changing boot order.

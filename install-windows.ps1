@@ -7,7 +7,7 @@ $Src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $InstallDir = Join-Path $env:LOCALAPPDATA 'PrismBoot'
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
-foreach ($file in @('PrismBoot-Status.cmd', 'index.html', 'README.md', 'LICENSE')) {
+foreach ($file in @('PrismBoot-Status.cmd', 'index.html', 'README.md', 'LICENSE', 'LICENSE-MIT', 'DISCLAIMER.md')) {
     $path = Join-Path $Src $file
     if (Test-Path $path) {
         Copy-Item -Force -LiteralPath $path -Destination (Join-Path $InstallDir $file)

@@ -15,7 +15,7 @@ PKG="$STAGE/prismboot-$VERSION"
 mkdir -p "$PKG"
 
 for item in \
-  README.md LICENSE CONTRIBUTING.md SECURITY.md \
+  README.md LICENSE LICENSE-MIT DISCLAIMER.md CONTRIBUTING.md SECURITY.md \
   index.html live.py live.js health.py prism_core.py prism_grub.py prism_service.py prism_reconnect.py direct.py \
   install.sh install-windows.ps1 uninstall.sh package.sh apply.sh controls.sh direct.sh restore-standard-grub.sh prismboot-launcher.sh \
   help.grub maintenance.grub power.grub trial.grub \
@@ -41,7 +41,7 @@ tar -C "$STAGE" -czf "$OUT/prismboot-$VERSION.tar.gz" "prismboot-$VERSION"
 # 2. Standalone Windows companion archive
 WIN_STAGE="$STAGE/prismboot-windows-$VERSION"
 mkdir -p "$WIN_STAGE"
-cp "$PKG/PrismBoot-Status.cmd" "$PKG/install-windows.ps1" "$PKG/index.html" "$PKG/README.md" "$PKG/LICENSE" "$WIN_STAGE/"
+cp "$PKG/PrismBoot-Status.cmd" "$PKG/install-windows.ps1" "$PKG/index.html" "$PKG/README.md" "$PKG/LICENSE" "$PKG/LICENSE-MIT" "$PKG/DISCLAIMER.md" "$WIN_STAGE/"
 python3 - "$WIN_STAGE" "$OUT/prismboot-$VERSION-windows.zip" <<'PY'
 import sys, zipfile
 from pathlib import Path
